@@ -1,0 +1,34 @@
+{
+ "vgm": "../pack/01 Coin.vgz",
+ "out": "../out/mm1_01_coin.mod",
+ "title": "mm1 coin",
+ "speed": 3,
+ "snap": 1,
+ "loop": false,
+ "channels": [
+  {
+   "src": [
+    7
+   ],
+   "strike": true,
+   "env_s": 2
+  },
+  {
+   "src": []
+  },
+  {
+   "src": []
+  },
+  {
+   "src": []
+  }
+ ],
+ "tempo": [
+  [
+   0.0532,
+   2205
+  ]
+ ],
+ "hold": true,
+ "pan": true
+}

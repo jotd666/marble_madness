@@ -1,0 +1,37 @@
+{
+ "vgm": "../pack/08 Level 4-2.vgz",
+ "out": "../out/mm1_08_aerial_2.mod",
+ "title": "mm1 aerial 2",
+ "speed": 6,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {
+   "src": [
+    0
+   ]
+  },
+  {
+   "src": [
+    1
+   ]
+  },
+  {
+   "src": [
+    2
+   ]
+  },
+  {
+   "src": [
+    3
+   ]
+  }
+ ],
+ "tempo": [
+  [
+   0.0621,
+   4465
+  ]
+ ],
+ "pan": true
+}

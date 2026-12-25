@@ -1,0 +1,71 @@
+{
+ "vgm": "../pack/10 Level 6.vgz",
+ "out": "../out/mm1_10_ultimate.mod",
+ "title": "mm1 ultimate",
+ "speed": 3,
+ "snap": 1,
+ "loop": true,
+ "channels": [
+  {
+   "src": [
+    0,
+    1
+   ],
+   "strike": true,
+   "env_s": 0.8,
+   "chord_note": 12
+  },
+  {
+   "src": [
+    2
+   ],
+   "oversample": 8,
+   "loop_after": 0.2,
+   "tail": 0.15
+  },
+  {
+   "src": [
+    4
+   ],
+   "oversample": 8,
+   "loop_after": 0.2,
+   "tail": 0.15
+  },
+  {
+   "src": [
+    3,
+    5,
+    6,
+    7
+   ],
+   "strike": true,
+   "env_s": 0.6,
+   "chord_note": 12,
+   "release": 0.2
+  }
+ ],
+ "tempo": [
+  [
+   0.0672,
+   2574.0
+  ],
+  [
+   15.8308,
+   2597.0
+  ],
+  [
+   32.5565,
+   2572.0
+  ],
+  [
+   43.4058,
+   2589.0
+  ],
+  [
+   47.413,
+   2588.0
+  ]
+ ],
+ "max_strikes": 20,
+ "pan": true
+}

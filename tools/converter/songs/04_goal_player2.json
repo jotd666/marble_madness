@@ -1,0 +1,32 @@
+{
+ "vgm": "../pack/04 Player 2 Goal In.vgz",
+ "out": "../out/mm1_04_goal_player2.mod",
+ "title": "mm1 goal player 2",
+ "speed": 6,
+ "snap": 1,
+ "loop": false,
+ "channels": [
+  {
+   "src": [
+    5
+   ]
+  },
+  {
+   "src": []
+  },
+  {
+   "src": []
+  },
+  {
+   "src": []
+  }
+ ],
+ "tempo": [
+  [
+   0.0519,
+   5314
+  ]
+ ],
+ "hold": true,
+ "pan": true
+}

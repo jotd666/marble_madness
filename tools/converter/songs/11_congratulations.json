@@ -1,0 +1,32 @@
+{
+ "vgm": "../pack/11 Congratulations.vgz",
+ "out": "../out/mm1_11_congratulations.mod",
+ "title": "mm1 congratulations",
+ "speed": 6,
+ "snap": 1,
+ "loop": false,
+ "channels": [
+  {
+   "src": [
+    0
+   ]
+  },
+  {
+   "src": []
+  },
+  {
+   "src": []
+  },
+  {
+   "src": []
+  }
+ ],
+ "tempo": [
+  [
+   0.0563,
+   5140
+  ]
+ ],
+ "hold": true,
+ "pan": true
+}

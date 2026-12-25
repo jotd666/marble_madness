@@ -1,0 +1,48 @@
+{
+ "vgm": "../pack/12 High Score Entry.vgz",
+ "out": "../out/mm1_12_high_score.mod",
+ "title": "mm1 high score",
+ "speed": 3,
+ "snap": 1,
+ "loop": false,
+ "channels": [
+  {
+   "src": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "strike": true,
+   "env_s": 0.8,
+   "chord_note": 17
+  },
+  {
+   "src": [
+    7
+   ]
+  },
+  {
+   "src": [
+    5,
+    6
+   ],
+   "strike": true,
+   "env_s": 0.8,
+   "chord_note": 24
+  },
+  {
+   "src": [
+    0
+   ]
+  }
+ ],
+ "tempo": [
+  [
+   0.0547,
+   2576
+  ]
+ ],
+ "hold": true,
+ "pan": true
+}

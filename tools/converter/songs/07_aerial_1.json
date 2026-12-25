@@ -1,0 +1,48 @@
+{
+ "vgm": "../pack/07 Level 4-1.vgz",
+ "out": "../out/mm1_07_aerial_1.mod",
+ "title": "mm1 aerial 1",
+ "speed": 3,
+ "snap": 1,
+ "loop": false,
+ "channels": [
+  {
+   "src": [
+    0
+   ]
+  },
+  {
+   "src": [
+    2,
+    3
+   ]
+  },
+  {
+   "src": [
+    4
+   ]
+  },
+  {
+   "src": [
+    1
+   ]
+  }
+ ],
+ "length": 96,
+ "tempo": [
+  [
+   0.0588,
+   3528.0
+  ],
+  [
+   5.6902,
+   3161.0
+  ],
+  [
+   12.7796,
+   3686.0
+  ]
+ ],
+ "hold": true,
+ "pan": true
+}
