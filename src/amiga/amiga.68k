@@ -1,0 +1,1298 @@
+*
+*	Amiga-specific portions of Marble Madness (AGA version)
+*
+* (c) JOTD 2026 (structure from Gauntlet / Road Blasters / Marble Madness II)
+*
+* the original 68010 program (System 1 BIOS + cartridge) runs as is (patches
+* done by marble.68k). This layer provides:
+* - memory: the program is loaded from the original ROM files (MAME sets
+*   "marble" & "atarisy1") at address 0, in chip memory. Arcade hardware/RAM
+*   regions are shadow memory
+* - interrupts: the game vertical blank interrupt is called from the copper
+*   interrupt (level 1), 6 times every 5 PAL frames (60Hz logic)
+* - inputs: mice (the arcade has trackballs), written in the shadow I/O
+*   memory, coins are sound CPU responses (the sound board reads the coin
+*   slots)
+* - video: marble_renderer.68k (playfield & motion objects), HUD sprites
+*   (marble_hud.68k). The graphics are converted from the original graphics
+*   ROMs at runtime
+* - sound: stubs (osd_sound_command), the sound CPU protocol is emulated
+*   (coin status, heartbeat, reset). The CD audio structure is there (CD32)
+*
+* build configurations (see makefile.am):
+* - default: AGA, 2MB chip + fast memory
+* - CONFIG_CD32: AGA, chip memory only, below 0x1E0000 (CD32load uses the
+*   top), CD audio (CD32load)
+* number of colours: data/palettes_N.bin & src/amiga/gfx_planes.inc, made by
+* assets/amiga/make_palettes.py N (N: 5, 6 or 7 bitplanes)
+*
+
+	.include "hardware/custom.i"
+	.include "marble.inc"
+	.include "utility_macros.inc"
+	.include "whdload_funcs.i"
+	.include "gfx_planes.inc"
+
+* Amiga sections (bebbo's toolchain: .datachip/.bsschip => chip hunks)
+* ELF_TEST: ELF build for the test bench (tools/harness/amigasim)
+	.ifdef	ELF_TEST
+	.macro	BSS_PUBLIC_SECTION
+	.section	.bsspublic,"aw",@nobits
+	.endm
+	.macro	BSS_CHIP_SECTION
+	.section	.bsschip,"aw",@nobits
+	.endm
+	.macro	DATA_CHIP_SECTION
+	.section	.datachip,"aw"
+	.endm
+	.else
+	.macro	BSS_PUBLIC_SECTION
+	.section	.bsspublic
+	.endm
+	.macro	BSS_CHIP_SECTION
+	.section	.bsschip
+	.endm
+	.macro	DATA_CHIP_SECTION
+	.section	.datachip
+	.endm
+	.endif
+
+_custom = 0xDFF000
+
+* number of bitplanes: 5 (32 colours), 6 (64) or 7 (128)
+NB_PLAYFIELD_PLANES = GFX_NB_PLANES
+NB_COLORS = 1<<NB_PLAYFIELD_PLANES
+
+	.ifdef	CONFIG_CD32
+OPT_CHIP_ONLY = 1
+OPT_CD_MUSIC = 1
+* converted objects (chip)
+BOB_CACHE_SIZE = 0x20000
+	.else
+OPT_CHIP_ONLY = 0
+OPT_CD_MUSIC = 0
+BOB_CACHE_SIZE = 0x30000
+	.endif
+
+	.ifdef	RELEASE
+OPT_ENABLE_LOGGING = 0          | DO NOT CHANGE
+	.else
+OPT_ENABLE_LOGGING = 1
+	.endif
+
+BORDERBLANK = 1
+GAME_BPLCON0 = 0x200+BORDERBLANK+((NB_PLAYFIELD_PLANES&7)<<12)
+COPPER_NOP = 0x1FE
+
+* first displayed raster line
+PAL_FIRST_LINE = 0x2C+8
+NTSC_FIRST_LINE = 0x15
+* NTSC: the 2 last lines aren't displayed, the buffers must be swapped before
+* the end of the frame (262 lines)
+NTSC_LINES = 238
+
+* arcade hardware/RAM regions: all in a 32K block, 64K aligned (the BIOS
+* EEPROM code works with the low word of the addresses). Chip only: in the
+* hole of the ROM (0x30000-0x7FFFF)
+SHADOW_SIZE = 0x8000
+CHIP_ONLY_SHADOW = 0x30000
+
+* coin pulse length (frames)
+COIN_FRAMES = 6
+
+* mice: biggest movement given to the game per frame (it limits it to 0x60)
+MAX_BALL_SPEED = 0x50
+
+	.macro	COLOR0_FLASH	v
+	move.w	#(BORDERBLANK<<5),_custom+bplcon3
+	move.w	#\v,_custom+color
+	.endm
+
+* exports
+	.global		_user
+	.global		_resload
+	.global		osd_break
+	.global		osd_fatal_error
+	.global		osd_flush_caches
+	.global		osd_sound_command
+	.global		osd_sound_reset
+	.global		osd_rom_ready
+	.global		osd_game_waiting
+	.global		osd_game_running
+	.global		_custom
+
+	.text
+
+	.ifne	OPT_CD_MUSIC
+*****************************************************************
+* CD32 (CD32load): the slave writes the addresses of the CD audio
+* routines at fixed offsets from the start of the program (first
+* hunk: amiga.o, linked first), as in Ghosts'n'Goblins & Marble Madness II
+*****************************************************************
+boot:
+	bra.w	_user		| don't optimize to bra.b or jra!!
+_cdplay:
+	.long	cd_nope		| < D0: track, D1: 0. Written by the slave (offset 4)
+_cdstop:
+	.long	cd_nope		| written by the slave (offset 8)
+_cdstatus:
+	.long	cd_nope		| written by the slave (offset 12)
+				| 0: cd playing
+				| 1: cd stopped playing
+				| 2: cd not started playing
+				| 3: error
+_cdreplay:
+	.long	cd_nope		| play if play ended. Written by the slave (offset 16)
+cd_nope:
+	rts
+	.endif
+
+*****************************************************************
+* entry: called by the slave
+* < D0: "WHDL", A0: resload, D1: quit key
+*****************************************************************
+_user:
+	cmp.l   #0x5748444C,D0	| WHDL
+	jeq		0f
+	moveq	#20,d0				| needs WHDLoad
+	rts
+0:
+	move.w	#0x2700,sr
+	move.b	d1,_keyexit
+	move.l	a0,_resload
+	move.l	a0,a2
+	lea		_tag,a0
+	jsr		(resload_Control,a2)
+
+	* dummy copperlist with no bitplanes enabled
+	lea		_custom,a5
+	move.w	#0x7FFF,(intena,a5)
+	move.w	#0x7FFF,(intreq,a5)
+	move.w	#0x7FFF,(dmacon,a5)
+	lea		debug_copperlist,a0
+	move.l	a0,(cop1lc,a5)
+
+	jbsr	apply_settings
+	jbsr	init_shadow_regions
+	jbsr	load_eeprom
+	jbsr	load_graphics
+	jbsr	load_program_rom
+	jbsr	platform_init
+
+	jmp		game_reset				| patches, starts the BIOS
+
+* WHDLoad options (see the slave)
+apply_settings:
+	move.l	misc_options,d0
+	btst	#0,d0
+	sne		frameskip				| 25Hz rendering
+	btst	#1,d0
+	seq		extra_game_interrupt	| (50Hz game logic: no extra interrupt)
+	btst	#2,d0
+	sne		swap_mice_flag
+	* mouse speed (0-4)
+	move.l	mouse_speed_option,d0
+	cmp.l	#5,d0
+	jcs		1f
+	moveq	#0,d0
+1:
+	lea		mouse_speeds,a0
+	move.w	(a0,d0.w*2),mouse_speed
+	* first race
+	move.l	start_race_option,d0
+	cmp.l	#6,d0
+	jcs		2f
+	moveq	#0,d0
+2:
+	move.b	d0,start_race
+	jeq		3f
+	st.b	cheat_used				| scores not saved
+3:
+	cmp.l	#NTSC_MONITOR_ID,monitor
+	jne		4f
+	st.b	ntsc_flag
+	sf.b	extra_game_interrupt	| 60Hz display: no extra interrupt
+4:
+	rts
+
+* mouse movements => trackball: *16
+mouse_speeds:
+	.word	16,8,24,32,48			| 100%, 50%, 150%, 200%, 300%
+
+*****************************************************************
+* memory
+*****************************************************************
+
+* arcade hardware/RAM regions: shadow memory
+init_shadow_regions:
+	.ifne	OPT_CHIP_ONLY
+	move.l	#CHIP_ONLY_SHADOW,d0
+	.else
+	move.l	#shadow_buffer+0xFFFF,d0
+	clr.w	d0						| 64K aligned
+	.endif
+	move.l	d0,a0
+	move.l	a0,a1
+	move.w	#SHADOW_SIZE/4-1,d1
+0:
+	clr.l	(a1)+
+	dbf		d1,0b
+	lea		shadow_offsets,a1
+	lea		ram_region_bases,a2
+	moveq	#NB_RAM_REGIONS-1,d1
+1:
+	moveq	#0,d0
+	move.w	(a1)+,d0
+	add.l	a0,d0
+	move.l	d0,(a2)+
+	dbf		d1,1b
+	* shortcuts for the renderer
+	move.l	ram_region_bases+REGION_RAM*4,ram_base
+	move.l	ram_region_bases+REGION_VIDEO*4,vram_base
+	move.l	ram_region_bases+REGION_PALETTE*4,palette_base
+	rts
+
+* same order as REGION_xxx
+shadow_offsets:
+	.word	0x2000		| RAM
+	.word	0x4000		| video
+	.word	0x1000		| palette
+	.word	0x0000		| EEPROM
+	.word	0x1900,0x1910,0x1920,0x1930,0x1940,0x1950,0x1960	| x scroll, y scroll, priority, bank, watchdog, IRQ4 ack, EEPROM unlock
+	.word	0x1970		| trackballs
+	.word	0x1980		| ADC
+	.word	0x19A0,0x19B0,0x19C0	| switches, sound response, sound command
+
+*****************************************************************
+* EEPROM (512 bytes at odd addresses): high scores, statistics and operator
+* settings. Blank = 0xFF (the game formats it at the first run)
+*
+* the shadow memory is saved in the "highscores" file when it has changed
+* and no race is being played (WHDLoad can switch to the OS), and when
+* quitting. Never saved if a cheat was used (start race option, cheat keys)
+*****************************************************************
+EEPROM_SIZE = 0x400
+load_eeprom:
+	move.l	ram_region_bases+REGION_EEPROM*4,a1
+	move.l	a1,a0
+	move.w	#EEPROM_SIZE-1,d0
+0:
+	st.b	(a0)+
+	dbf		d0,0b
+	lea		eeprom_file,a0
+	move.l	_resload,a2
+	movem.l	a0-a1,-(a7)
+	jsr		(resload_GetFileSizeDec,a2)
+	movem.l	(a7)+,a0-a1
+	cmp.l	#EEPROM_SIZE,d0
+	jne		1f
+	jsr		(resload_LoadFileDecrunch,a2)
+1:
+	jbsr	eeprom_checksum
+	move.l	d0,saved_eeprom_checksum
+	rts
+
+* > D0.L. Preserves the others
+eeprom_checksum:
+	movem.l	d1/a0,-(a7)
+	move.l	ram_region_bases+REGION_EEPROM*4,a0
+	moveq	#0,d0
+	move.w	#EEPROM_SIZE/4-1,d1
+0:
+	rol.l	#1,d0
+	add.l	(a0)+,d0
+	dbf		d1,0b
+	movem.l	(a7)+,d1/a0
+	rts
+
+* saves the EEPROM if it has changed
+save_eeprom:
+	tst.b	cheat_used
+	jne		0f
+	jbsr	eeprom_checksum
+	cmp.l	saved_eeprom_checksum,d0
+	jeq		0f
+	move.l	d0,saved_eeprom_checksum
+	movem.l	d0-d1/a0-a2,-(a7)
+	move.l	_resload,a2
+	lea		eeprom_file,a0
+	move.l	ram_region_bases+REGION_EEPROM*4,a1
+	move.l	#EEPROM_SIZE,d0
+	jsr		(resload_SaveFile,a2)
+	movem.l	(a7)+,d0-d1/a0-a2
+	.ifne	OPT_CD_MUSIC
+	jbsr	cd_resume
+	.endif
+0:
+	rts
+
+*****************************************************************
+* program ROMs (high byte: even addresses, low byte), loaded at address 0
+*****************************************************************
+load_program_rom:
+	clr.l	rom_base
+	* the first 256 bytes are WHDLoad's zero page (vectors): the ones of the
+	* ROM go to game_vectors
+	sub.l	a0,a0
+	lea		saved_vectors,a1
+	moveq	#0x100/4-1,d0
+1:
+	move.l	(a0)+,(a1)+
+	dbf		d0,1b
+	lea		program_rom_files,a3
+0:
+	move.l	(a3)+,d0
+	jeq		10f
+	move.l	(a3)+,d6
+	move.l	(a3)+,a4				| address
+	move.l	d0,a0
+	jbsr	load_program_rom_file
+	addq.w	#1,a4					| odd bytes
+	move.l	d6,a0
+	jbsr	load_program_rom_file
+	jra		0b
+10:
+	sub.l	a0,a0
+	lea		game_vectors,a1
+	lea		saved_vectors,a2
+	moveq	#0x100/4-1,d0
+2:
+	move.l	(a0),(a1)+
+	move.l	(a2)+,(a0)+
+	dbf		d0,2b
+	st.b	game_vectors_valid
+	rts
+
+* < A0: file name, A4: address of the first byte
+load_program_rom_file:
+	lea		screen_buffer_1,a1		| temporary load buffer (not displayed yet)
+	move.l	#0x4000,d0
+	jbsr	load_file				| > D0: size
+	move.l	a4,a1
+	lea		screen_buffer_1,a0
+	subq.w	#1,d0
+1:
+	move.b	(a0)+,(a1)
+	addq.w	#2,a1
+	dbf		d0,1b
+	rts
+
+* called by game_reset once the program is patched, just before the BIOS
+* starts: our vectors in low memory
+osd_rom_ready:
+	movem.l	d0/a0-a1,-(a7)
+	sub.l	a0,a0
+	pea		level1_interrupt(pc)
+	move.l	(a7)+,(0x64,a0)
+	pea		level2_interrupt(pc)
+	move.l	(a7)+,(0x68,a0)
+	pea		level3_interrupt(pc)
+	move.l	(a7)+,(0x6C,a0)
+	pea		_nmi(pc)
+	move.l	(a7)+,(0x7C,a0)
+	pea		game_irq_trap			| calls of the game interrupt handlers
+	move.l	(a7)+,(0x80+GAME_IRQ_TRAP*4,a0)
+	jbsr	osd_flush_caches
+	* now the game can be interrupted: keyboard (CIA-A), blitter, soft
+	lea		_custom,a5
+	move.w	#0x7FFF,(intreq,a5)
+	move.w	#0xC04C,(intena,a5)
+	move.b	#0x88,0xBFED01			| CIA-A ICR: SP (keyboard)
+	movem.l	(a7)+,d0/a0-a1
+	rts
+
+*****************************************************************
+* graphics: everything comes from the original ROMs
+* - tiles: 13 ROMs of 16K (inverted), 2 per plane for the playfield (5
+*   planes), 1 per plane for the objects (3 planes)
+* - alphanumerics: 1 ROM of the System 1 motherboard (marble_hud.68k)
+* - colour mapping: data/palettes_N.bin (N: number of bitplanes)
+*****************************************************************
+load_graphics:
+	lea		gfx_rom_files,a3
+	lea		gfx_tiles,a4
+0:
+	move.l	(a3)+,d0
+	jeq		1f
+	move.l	d0,a0
+	move.l	a4,a1
+	move.l	#0x4000,d0
+	jbsr	load_file
+	move.w	#0x4000/4-1,d0
+2:
+	not.l	(a4)+
+	dbf		d0,2b
+	jra		0b
+1:
+	lea		alpha_rom_file,a0
+	lea		hud_rom_buffer,a1
+	move.l	#HUD_NB_CHARACTERS*16,d0
+	jbsr	load_file
+	lea		palettes_file,a0
+	lea		palettes,a1
+	move.l	#PAL_SIZEOF*NB_CONTEXTS,d0
+	jbsr	load_file
+	rts
+
+*****************************************************************
+* hardware init
+*****************************************************************
+platform_init:
+	lea		_custom,a5
+	move.w	#0x7FFF,(dmacon,a5)
+	move.w	#0x7FFF,(intena,a5)
+	move.w	#0x7FFF,(intreq,a5)
+	move.l	#-1,(bltafwm,a5)
+	move.w	#0xFF00,(potgo,a5)		| right mouse buttons: pull-ups
+
+	move.w	#PAL_FIRST_LINE,d0
+	move.w	#SCREEN_LINES,d1
+	tst.b	ntsc_flag
+	jeq		0f
+	move.w	#NTSC_FIRST_LINE,d0
+	move.w	#NTSC_LINES,d1
+0:
+	move.w	d0,screen_first_line
+	move.w	d1,displayed_lines
+	add.w	d0,d1
+	move.w	d1,display_end_line
+
+	jbsr	init_hud
+	jbsr	init_copper_list
+	jbsr	init_renderer
+	* first position of the mice
+	lea		_custom,a5
+	move.w	(joy0dat,a5),mouse_counters
+	move.w	(joy1dat,a5),mouse_counters+2
+
+	lea		copper_list,a0
+	move.l	a0,(cop1lc,a5)
+	move.w	#100,d0
+	jbsr	beamdelay
+	* copper, bitplanes, blitter, sprites (blitter nasty: the CPU waits
+	* less than the blitter). The interrupts start when the ROM is ready
+	move.w	#0x87E0,(dmacon,a5)
+	rts
+
+*****************************************************************
+* OSD interface for marble.68k
+*****************************************************************
+
+osd_flush_caches:
+	movem.l	d0-d1/a0-a2,-(a7)
+	move.l	_resload,a2
+	jsr		(resload_FlushCache,a2)
+	movem.l	(a7)+,d0-d1/a0-a2
+	rts
+
+osd_fatal_error:
+	BREAKPOINT	"game fatal error"
+	rts
+
+* called by the game main loop, before each wait for the vertical blank
+* (main context, interrupts enabled). Preserves all registers
+osd_main_loop:
+	.ifne	OPT_CD_MUSIC
+	* a stop requested from an interrupt
+	tst.b	cd_stop_pending
+	jeq		0f
+	jbsr	cd_stop_now
+0:
+	tst.w	cd_track_request
+	jmi		0f
+	movem.l	d0-d1,-(a7)
+	move.w	cd_track_request,d0
+	move.w	#-1,cd_track_request
+	jbsr	cd_play_track
+	movem.l	(a7)+,d0-d1
+0:
+	.endif
+	* high scores: every 64 steps, during the attract mode
+	addq.w	#1,main_loop_count
+	movem.l	d0/a0,-(a7)
+	moveq	#63,d0
+	and.w	main_loop_count,d0
+	jne		1f
+	move.l	ram_base,a0
+	cmp.w	#1,(RAM_GAME_STATE,a0)
+	jne		1f
+	jbsr	save_eeprom
+1:
+	movem.l	(a7)+,d0/a0
+	rts
+
+* sound CPU command
+* < D0.W: command. Preserves all registers
+* commands 3 (coin status) and 7 (heartbeat) have a response
+osd_sound_command:
+	movem.l	d0-d1/a0,-(a7)
+	and.w	#0xFF,d0
+	cmp.w	#SOUND_CMD_COIN_STATUS,d0
+	jne		0f
+	move.b	coin_counters,d0
+	jbsr	queue_sound_response
+	jra		9f
+0:
+	cmp.w	#SOUND_CMD_HEARTBEAT,d0
+	jne		1f
+	moveq	#0,d0
+	jbsr	queue_sound_response
+	jra		9f
+1:
+	jbsr	play_sound
+9:
+	movem.l	(a7)+,d0-d1/a0
+	rts
+
+* sound CPU reset (the command latch holds a command)
+* < D0.W: command. Preserves all registers
+osd_sound_reset:
+	movem.l	d0-d1/a0,-(a7)
+	move.w	sr,-(a7)
+	move.w	#0x2700,sr
+	clr.w	sound_response_read
+	clr.w	sound_response_write
+	clr.b	coin_counters
+	move.w	(a7)+,sr
+	moveq	#-1,d0					| "ready"
+	jbsr	queue_sound_response
+	jbsr	stop_all_sounds
+	movem.l	(a7)+,d0-d1/a0
+	rts
+
+* < D0.B: response
+* trashes D1/A0
+queue_sound_response:
+	move.w	sound_response_write,d1
+	lea		sound_responses,a0
+	move.b	d0,(a0,d1.w)
+	addq.w	#1,d1
+	and.w	#15,d1
+	move.w	d1,sound_response_write
+	rts
+
+*****************************************************************
+* sound: nothing is played yet
+* the arcade sound board plays music (YM2151) and effects (POKEY). The
+* commands are logged (last_sound_command, sound_log: last 64 ones), to be
+* mapped to samples & modules (or CD tracks)
+*****************************************************************
+
+* all the sounds are stopped (sound CPU reset)
+* preserves all registers
+stop_all_sounds:
+	.ifne	OPT_CD_MUSIC
+	jbsr	cd_stop
+	.endif
+	rts
+
+* < D0.W: command (0-255). Can be called from an interrupt
+* preserves all registers
+play_sound:
+	movem.l	d0-d1/a0,-(a7)
+	move.w	d0,last_sound_command
+	.ifne	OPT_ENABLE_LOGGING
+	lea		sound_log,a0
+	move.w	sound_log_index,d1
+	move.b	d0,(a0,d1.w)
+	addq.w	#1,d1
+	and.w	#63,d1
+	move.w	d1,sound_log_index
+	.endif
+	.ifne	OPT_CD_MUSIC
+	* CD track: position of the tune in music_commands + 2 (track 1: data)
+	lea		music_commands,a0
+	moveq	#2,d1
+0:
+	cmp.b	#0xFF,(a0)
+	jeq		1f						| not a tune
+	cmp.b	(a0)+,d0
+	jeq		2f
+	addq.w	#1,d1
+	jra		0b
+2:
+	move.w	d1,cd_track_request		| started by osd_main_loop
+1:
+	.endif
+	movem.l	(a7)+,d0-d1/a0
+	rts
+
+	.ifne	OPT_CD_MUSIC
+*****************************************************************
+* CD audio tracks (CD32load, routines set by the slave in the program
+* header, see boot)
+* track numbers: 2 + position of the tune command in music_commands
+* (track 1: data). The CD loops the track
+* CD32load is only called from the game main context (osd_main_loop):
+* requests from interrupts are deferred
+*****************************************************************
+
+* sound commands of the tunes, in the order of the CD tracks. To be filled
+* when the music is ripped. End: 0xFF
+music_commands:
+	.byte	0xFF
+	.align	2
+
+* < D0.W: track. Main context only. Preserves all registers
+cd_play_track:
+	movem.l	d0-d7/a0-a6,-(a7)
+	clr.b	cd_stop_pending
+	and.l	#0xFF,d0
+	move.w	d0,cd_track
+	move.l	_cdplay,a0
+	moveq	#0,d1
+	jsr		(a0)
+	movem.l	(a7)+,d0-d7/a0-a6
+	rts
+
+* plays the current track again: loading files from the CD stops the CD
+* audio. Main context only. Preserves all registers
+cd_resume:
+	tst.w	cd_track
+	jmi		0f
+	tst.b	cd_stop_pending
+	jne		0f
+	move.l	d0,-(a7)
+	move.w	cd_track,d0
+	jbsr	cd_play_track
+	move.l	(a7)+,d0
+0:
+	rts
+
+* any context: the stop is done by osd_main_loop. Preserves all registers
+cd_stop:
+	move.w	#-1,cd_track
+	move.w	#-1,cd_track_request
+	st.b	cd_stop_pending
+	rts
+
+* main context only. Preserves all registers
+cd_stop_now:
+	movem.l	d0-d7/a0-a6,-(a7)
+	clr.b	cd_stop_pending
+	move.w	#-1,cd_track
+	move.l	_cdstop,a0
+	jsr		(a0)
+	movem.l	(a7)+,d0-d7/a0-a6
+	rts
+	.endif
+
+*****************************************************************
+* interrupts
+*****************************************************************
+
+* level 3: blitter (bob chain)
+level3_interrupt:
+	movem.l	d0-d1/a0-a1/a5,-(a7)
+	lea		_custom,a5
+	* blit finished: issue the next one. Only the blitter bit is acknowledged:
+	* the copper one (4) is used by the level 1 handler
+	move.w	#0x40,(intreq,a5)
+	move.w	#0x40,(intreq,a5)		| twice (040/pistorm bug)
+	tst.b	c_busy
+	jeq		9f						| stray request: ignore
+	jbsr	next_blit
+	tst.w	d0
+	jne		9f
+	sf.b	c_busy					| nothing left for now (starved or finished)
+9:
+	movem.l	(a7)+,d0-d1/a0-a1/a5
+	rte
+
+* level 1: software interrupt triggered by the copper
+* - bottom of the screen: buffer swap, game frame interrupt, rendering
+* - middle of the screen, 1 out of 5: extra game interrupt (60Hz game on
+*   50Hz display)
+level1_interrupt:
+	movem.l d0-d7/a0-a6,-(a7)
+	lea		_custom,a5
+	move.w	(intreqr,a5),d0
+	.rept	2
+	move.w	#0x14,(intreq,a5)	| ack copper & soft (twice: 040/pistorm bug)
+	.endr
+	tst.b	pause_flag
+	jne		99f
+	btst	#4,d0
+	jeq		2f
+	* mid-screen
+	move.b	mid_screen_interrupt_count,d0
+	addq.b	#1,d0
+	cmp.b	#5,d0
+	jne		1f
+	jbsr	game_frame_interrupt
+	clr.b	d0
+1:
+	move.b	d0,mid_screen_interrupt_count
+	* late (long routine with the interrupts masked): the bottom of the
+	* screen can already be reached, both requests are the same one
+	lea		_custom,a5
+	jbsr	beam_line
+	cmp.w	display_end_line,d0
+	jcs		99f
+	.rept	2
+	move.w	#0x04,(intreq,a5)
+	.endr
+2:
+	* bottom of screen
+	addq.w	#1,r_vbl_count
+	addq.w	#1,r_vbls_since_build
+	jbsr	render_swap				| first: before the next frame starts
+	jbsr	game_frame_interrupt
+	lea		_custom,a5
+	jbsr	render_vbl
+99:
+    movem.l (a7)+,d0-d7/a0-a6
+    rte
+
+* arcade frame: inputs, then calls the arcade vertical blank interrupt (level
+* 4 on the arcade), after delivering the pending sound CPU responses in order
+* (level 6 on the arcade: each one is a separate interrupt)
+game_frame_interrupt:
+	jbsr	update_inputs
+0:
+	move.w	sound_response_read,d1
+	cmp.w	sound_response_write,d1
+	jeq		1f
+	lea		sound_responses,a0
+	moveq	#0,d0
+	move.b	(a0,d1.w),d0
+	addq.w	#1,d1
+	and.w	#15,d1
+	move.w	d1,sound_response_read
+	jbsr	game_sound_irq
+	jra		0b
+1:
+	jra		game_vbl_irq
+
+* just in case some hardware calls nmi
+_nmi:
+	move.w	#0x7FFF,_custom+intreq
+	move.w	#0x7FFF,_custom+intreq
+	rte
+
+level2_interrupt:
+	jbsr	handle_keyboard
+	move.w	#8,_custom+intreq
+	move.w	#8,_custom+intreq
+	rte
+
+*****************************************************************
+* inputs => shadow I/O memory
+*
+* player 1: mouse in port 0 (Amiga mouse port), player 2: mouse in port 1
+* (WHDLoad option: swapped)
+* - movements: trackballs, 8-bit counters rotated by 45 degrees on the
+*   board: x+y, x-y (x: from right to left, y: down)
+* - attract mode, and "continue" screen between 2 races (2 players game):
+*   left button: coin, right button: start (1 or 2 players: which mouse).
+*   Initials: both buttons select the letter
+* keyboard: 5, 6: coins, 1, 2: start (MAME), P: pause
+* coins: sound CPU coin status response (2-bit counters incremented at each
+* coin: coin 1 in bits 0-1, coin 2 in bits 2-3, coin 3 in bits 4-5)
+*****************************************************************
+
+* > A5: custom
+* trashes D0-D7/A0-A4
+update_inputs:
+	lea		_custom,a5
+	*** movements
+	move.w	(joy0dat,a5),d0
+	move.w	(joy1dat,a5),d1
+	tst.b	swap_mice_flag
+	jeq		0f
+	exg		d0,d1
+0:
+	move.w	d1,-(a7)
+	lea		mouse_counters,a0
+	lea		ball_position,a1
+	move.l	ram_region_bases+REGION_TRACKBALL*4,a2
+	jbsr	read_mouse
+	move.w	(a7)+,d0
+	jbsr	read_mouse
+
+	*** buttons & keys: D2: bit 0-1: coin 1-2, bit 2-3: start 1-2
+	moveq	#0,d2
+	lea		keyboard_table,a0
+	tst.b	(0x05,a0)				| 5
+	jeq		1f
+	bset	#0,d2
+1:
+	tst.b	(0x06,a0)				| 6
+	jeq		1f
+	bset	#1,d2
+1:
+	tst.b	(0x01,a0)				| 1
+	jeq		1f
+	bset	#2,d2
+1:
+	tst.b	(0x02,a0)				| 2
+	jeq		1f
+	bset	#3,d2
+1:
+	* mice: D3: bit 0-1: left buttons, bit 2-3: right buttons
+	moveq	#0,d3
+	move.b	0xBFE001,d0
+	btst	#6,d0
+	jne		2f
+	bset	#0,d3
+2:
+	btst	#7,d0
+	jne		2f
+	bset	#1,d3
+2:
+	move.w	(potinp,a5),d0
+	btst	#10,d0
+	jne		2f
+	bset	#2,d3
+2:
+	btst	#14,d0
+	jne		2f
+	bset	#3,d3
+2:
+	move.w	#0xFF00,(potgo,a5)
+	tst.b	swap_mice_flag
+	jeq		3f
+	move.w	d3,d0
+	and.w	#5,d0
+	add.w	d0,d0
+	lsr.w	#1,d3
+	and.w	#5,d3
+	or.w	d0,d3
+3:
+	move.l	ram_base,a3
+	move.w	(RAM_GAME_STATE,a3),d0
+	jeq		6f						| race: nothing
+	cmp.w	#1,d0
+	jeq		5f						| attract mode: coin, start
+	cmp.w	#3,d0
+	jeq		5f						| next race: "continue" screen (2 players): the same
+	cmp.w	#5,d0
+	jeq		6f						| game start: nothing
+	* race end (2: initials), game over (4): both buttons are start
+	move.w	d3,d0
+	and.w	#3,d0
+	lsl.w	#2,d0
+	and.w	#0xC,d3
+	or.w	d0,d3
+5:
+	or.w	d3,d2
+6:
+	*** coins: counted when pressed
+	move.w	previous_buttons,d0
+	move.w	d2,previous_buttons
+	not.w	d0
+	and.w	d2,d0					| just pressed
+	btst	#0,d0
+	jeq		7f
+	moveq	#0x01,d1				| (2-bit counters)
+	moveq	#0x03,d3
+	jbsr	count_coin
+7:
+	btst	#1,d0
+	jeq		8f
+	moveq	#0x04,d1
+	moveq	#0x0C,d3
+	jbsr	count_coin
+8:
+	*** switches (active low, both bytes the same)
+	move.b	#SWITCHES_IDLE,d1
+	btst	#2,d2
+	jeq		9f
+	bclr	#BIT_START1,d1
+9:
+	btst	#3,d2
+	jeq		9f
+	bclr	#BIT_START2,d1
+9:
+	move.l	ram_region_bases+REGION_SWITCHES*4,a0
+	move.b	(a0),d0
+	and.b	#1<<BIT_COMMAND_PENDING,d0	| (see sound_reset_hook)
+	or.b	d0,d1
+	move.b	d1,(a0)+
+	move.b	d1,(a0)+
+	move.b	d1,(a0)+
+	move.b	d1,(a0)
+	rts
+
+* < D1.B: 1 in the counter, D3.B: mask of the counter
+* preserves all registers
+count_coin:
+	movem.l	d1/d4,-(a7)
+	move.b	coin_counters,d4
+	add.b	d4,d1
+	and.b	d3,d1
+	not.b	d3
+	and.b	d3,d4
+	not.b	d3
+	or.b	d4,d1
+	move.b	d1,coin_counters
+	movem.l	(a7)+,d1/d4
+	rts
+
+* < D0.W: mouse counters (y, x)
+* < A0: previous counters, A1: ball position (x.w, y.w: 4 fraction bits),
+*   A2: trackball registers. All updated for the next player
+* trashes: D0-D4
+read_mouse:
+	move.w	(a0),d1
+	move.w	d0,(a0)+
+	move.w	d0,d2
+	sub.b	d1,d2					| 8-bit difference
+	ext.w	d2						| dx
+	lsr.w	#8,d0
+	lsr.w	#8,d1
+	sub.b	d1,d0
+	ext.w	d0						| dy
+	move.w	mouse_speed,d3
+	muls	d3,d2
+	muls	d3,d0
+	* the counters move by x+y and x-y: limit
+	move.w	#MAX_BALL_SPEED*16/2,d3
+	jbsr	limit_speed
+	exg		d0,d2
+	jbsr	limit_speed
+	exg		d0,d2
+	sub.w	d2,(a1)					| x: from right to left
+	move.w	(a1)+,d2
+	add.w	d0,(a1)					| y
+	move.w	(a1)+,d0
+	asr.w	#4,d2
+	asr.w	#4,d0
+	move.w	d2,d1
+	add.w	d0,d1
+	and.w	#0xFF,d1
+	move.w	d1,(a2)+
+	sub.w	d0,d2
+	and.w	#0xFF,d2
+	move.w	d2,(a2)+
+	rts
+* D0.W: between -D3 and D3
+limit_speed:
+	cmp.w	d3,d0
+	jle		0f
+	move.w	d3,d0
+0:
+	neg.w	d3
+	cmp.w	d3,d0
+	jge		1f
+	move.w	d3,d0
+1:
+	neg.w	d3
+	rts
+
+handle_keyboard:
+	movem.l	D0/A0/A5,-(a7)
+	LEA		0x00BFD000,A5
+	MOVEQ	#0x08,D0
+	AND.B	0x1D01(A5),D0
+	jeq		1f
+	MOVE.B	0x1C01(A5),D0
+	NOT.B	D0
+	ROR.B	#1,D0		| raw key code here
+	lea		keyboard_table,a0
+	bclr	#7,d0
+	seq		(a0,d0.w)       | updates keyboard table
+	jne		3f				| we don't care about key release
+	cmp.b	#0x19,d0		| "P" key
+	jne		0f
+	not.b	pause_flag
+0:
+	cmp.b	_keyexit,d0
+	jne		2f
+	jra		quit_to_os
+2:
+	.ifndef	RELEASE
+	cmp.b	#0x50,d0		| F1: race finished
+	jne		0f
+	jbsr	cheat_finish_race
+0:
+	cmp.b	#0x51,d0		| F2: time
+	jne		0f
+	jbsr	cheat_add_time
+0:
+	cmp.b	#0x58,d0		| F9: crash/restart whdload
+	jne		0f
+	* crash game so we can restart (whdload)
+	ILLEGAL
+0:
+	.endif
+3:
+	* handshake
+	BSET	#0x06,0x1E01(A5)
+	moveq	#2,d0
+	jbsr	beamdelay
+	BCLR	#0x06,0x1E01(A5)
+1:
+	movem.l	(a7)+,D0/A0/A5
+	rts
+
+	.ifndef	RELEASE
+* next race, as if the marble had reached the goal
+cheat_finish_race:
+	move.l	a0,-(a7)
+	move.l	ram_base,a0
+	tst.w	(RAM_GAME_STATE,a0)
+	jne		0f
+	cmp.w	#5,(RAM_RACE,a0)
+	jeq		0f						| (last one)
+	st.b	cheat_used
+	move.w	#3,(RAM_GAME_STATE,a0)
+0:
+	move.l	(a7)+,a0
+	rts
+* 60 more seconds
+cheat_add_time:
+	move.l	a0,-(a7)
+	move.l	ram_base,a0
+	tst.w	(RAM_GAME_STATE,a0)
+	jne		0f
+	st.b	cheat_used
+	move.w	#60,(RAM_PLAYER1+PLAYER_TIME,a0)
+	move.w	#60,(RAM_PLAYER1+RAM_PLAYER_SIZE+PLAYER_TIME,a0)
+0:
+	move.l	(a7)+,a0
+	rts
+	.endif
+
+* keyboard interrupt
+quit_to_os:
+	.ifne	OPT_CD_MUSIC
+	jbsr	cd_stop_now
+	.endif
+	lea		_custom,a5
+	move.w	#0x7FFF,(intena,a5)
+	move.w	#0x7FFF,(dmacon,a5)
+	jbsr	save_eeprom
+	move.l	_resload,a2
+	pea		TDREASON_OK
+	jmp		(resload_Abort,a2)
+
+*****************************************************************
+* utilities
+*****************************************************************
+
+* < D0: number of lines to wait
+beamdelay:
+0:
+	move.w  d0,-(a7)
+    move.b	0xdff006,d0	| VPOS
+1:
+	cmp.b	0xdff006,d0
+	jeq		1b
+	move.w	(a7)+,d0
+	dbf		d0,0b
+	rts
+
+* < A0: filename
+* < A1: buffer
+* < D0: max size
+* > D0: size
+load_file:
+	movem.l	d1-d3/a0-a2,-(a7)
+	move.l	_resload,a2
+	move.l	d0,d2			| store max size
+	move.l	a0,d3			| store filename
+	movem.l	a0/a1,-(a7)
+	jsr		(resload_GetFileSizeDec,a2)
+	movem.l	(a7)+,a0/a1
+	* if size = 0 leave whdload try to load the file, the error
+	* message will be explicit
+	cmp.l	d0,d2
+	jcc		0f
+	BREAKPOINT	"file size too big vs buffer. D0=size, D2=max, D3=filename"
+	jra		quit_to_os
+0:
+	move.l	d0,-(a7)
+	jsr		(resload_LoadFileDecrunch,a2)
+	move.l	(a7)+,d0
+	movem.l	(a7)+,d1-d3/a0-a2
+	rts
+
+osd_break:
+	* sends a WinUAE command to enter WinUAE debugger
+	.ifndef	RELEASE
+	move.l	D0,-(a7)
+	pea     0.w
+	pea     0.w
+	pea     1003f-1002f
+	pea     1002f(pc)
+	pea     -1.w
+	pea     82.w
+	jsr     0xf0ff60
+	lea     24(sp),sp
+	move.l	(a7)+,d0
+	.endif
+    rts
+1002: .asciz    "AKS_ENTERDEBUGGER 1"
+1003:
+	.align	2
+
+* HUD (marble_hud.68k), used by the renderer too
+SCREEN_LINES = 240
+NB_HUD_SPRITES = 6
+HUD_ROWS = 30
+HUD_COLUMNS = 42
+HUD_NB_CHARACTERS = 512
+HUD_SPRITE_SIZE = 16+SCREEN_LINES*16+16	| control words, 2x64 bits per line, end
+HUD_SEGMENTS = HUD_ROWS*NB_HUD_SPRITES
+
+	.include	"marble_renderer.68k"
+	.include	"marble_hud.68k"
+
+*****************************************************************
+* data
+*****************************************************************
+
+	.data
+	.align	2
+* high byte file, low byte file, address
+program_rom_files:
+	.long	rom_205,rom_206,0x00000
+	.long	rom_623,rom_624,0x10000
+	.long	rom_625,rom_626,0x18000
+	.long	rom_627,rom_628,0x20000
+	.long	rom_229,rom_630,0x28000
+	.long	rom_107,rom_108,0x80000
+	.long	0
+gfx_rom_files:
+	.long	rom_137,rom_138,rom_139,rom_140,rom_141,rom_142,rom_143,rom_144,rom_145,rom_146	| playfield
+	.long	rom_149,rom_151,rom_153		| objects
+	.long	0
+	.macro	ROM_FILE	n
+rom_\n:
+	.asciz	"136033.\n"
+	.endm
+* System 1 BIOS (MAME: set atarisy1, TTL motherboard rev 2)
+rom_205:
+	.asciz	"136032.205.l13"
+rom_206:
+	.asciz	"136032.206.l12"
+	ROM_FILE	623
+	ROM_FILE	624
+	ROM_FILE	625
+	ROM_FILE	626
+	ROM_FILE	627
+	ROM_FILE	628
+	ROM_FILE	229
+	ROM_FILE	630
+	ROM_FILE	107
+	ROM_FILE	108
+	ROM_FILE	137
+	ROM_FILE	138
+	ROM_FILE	139
+	ROM_FILE	140
+	ROM_FILE	141
+	ROM_FILE	142
+	ROM_FILE	143
+	ROM_FILE	144
+	ROM_FILE	145
+	ROM_FILE	146
+	ROM_FILE	149
+	ROM_FILE	151
+	ROM_FILE	153
+alpha_rom_file:
+	.asciz	"136032.104.f5"
+palettes_file:
+	.ascii	"palettes_"
+	.byte	'0+NB_PLAYFIELD_PLANES
+	.asciz	".bin"
+eeprom_file:
+	.asciz	"highscores"
+	.align	2
+_tag:
+	.long	WHDLTAG_MONITOR_GET
+monitor:
+	.long	0
+	.long	WHDLTAG_CUSTOM2_GET
+misc_options:
+	.long	0
+	.long	WHDLTAG_CUSTOM3_GET
+start_race_option:
+	.long	0
+	.long	WHDLTAG_CUSTOM4_GET
+mouse_speed_option:
+	.long	0
+	.long	0
+_resload:
+	.long	0
+ram_base:
+	.long	0
+vram_base:
+	.long	0
+palette_base:
+	.long	0
+saved_eeprom_checksum:
+	.long	0
+* mice
+mouse_speed:
+	.word	16
+mouse_counters:
+	.word	0,0
+ball_position:
+	.word	0,0,0,0			| x, y of the 2 players
+previous_buttons:
+	.word	0
+main_loop_count:
+	.word	0
+last_sound_command:
+	.word	0
+	.ifne	OPT_ENABLE_LOGGING
+sound_log_index:
+	.word	0
+sound_log:
+	.skip	64
+	.endif
+sound_response_read:
+	.word	0
+sound_response_write:
+	.word	0
+sound_responses:
+	.skip	16
+	.ifne	OPT_CD_MUSIC
+* current CD track (-1: none)
+cd_track:
+	.word	-1
+* track to start (-1: none)
+cd_track_request:
+	.word	-1
+cd_stop_pending:
+	.byte	0
+	.endif
+_keyexit:
+	.byte	0x59	| F10 by default unless whdload overwrites it
+ntsc_flag:
+	.byte	0
+frameskip:
+	.byte	0
+swap_mice_flag:
+	.byte	0
+cheat_used:
+	.byte	0
+pause_flag:
+	.byte	0
+mid_screen_interrupt_count:
+	.byte	0
+coin_counters:
+	.byte	0
+	.align	2
+
+	DATA_CHIP_SECTION
+
+debug_copperlist:
+	.word	bplcon0,0x200
+	.word	color,0
+	.long	-2
+
+*****************************************************************
+* public memory (fast memory if available)
+*****************************************************************
+	BSS_PUBLIC_SECTION
+	.align	4
+saved_vectors:
+	.skip	0x100
+keyboard_table:
+	.skip	0x100
+	.ifeq	OPT_CHIP_ONLY
+shadow_buffer:
+	.skip	SHADOW_SIZE+0x10000
+	.endif

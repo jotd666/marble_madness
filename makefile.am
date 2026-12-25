@@ -1,0 +1,102 @@
+# Marble Madness (Amiga AGA) - same build process as Marble Madness II /
+# Gauntlet / Road Blasters
+#
+# cd src
+# make -f ../makefile.am [RELEASE_BUILD=1]
+#
+# 2 build configurations (see amiga.68k), both executables in data/:
+# - marble: AGA, 2MB chip + fast memory
+# - marble_cd32: AGA, chip memory only below $1E0000 for CD32load, CD music
+#
+# number of colours, for both: NB_PLANES = 5 (32 colours), 6 (64) or 7 (128)
+#   make -f ../makefile.am palettes NB_PLANES=7
+# then build again
+#
+# generated files (in the repository, regenerate when needed):
+# - src/patchlist.68k, src/marble_relocs.68k, src/marble_regions.inc
+#   (tools/generate_patches.py, needs the disassembly src/marble.s, see
+#   tools/disassemble.py)
+# - src/amiga/gfx_planes.inc, data/palettes_N.bin
+#   (assets/amiga/make_palettes.py N)
+# data dir also needs the original ROMs (MAME set "marble" + BIOS
+# "atarisy1"), see README.md
+
+PROGNAME = marble
+DATA = ../data
+NB_PLANES = 6
+
+ifdef RELEASE_BUILD
+OPT_RELEASE = --defsym RELEASE=1
+endif
+
+# Bebbo's package usually installs itself there
+GCC_BIN = C:\amiga-gcc\bin
+ASM_BASE = m68k-amigaos-as -c --defsym __amiga__=1
+WHDLOADER = ..\MarbleMadness.slave
+WHDLOADER_DEV = ..\MarbleMadness_dev.slave
+WHDLOADER_CD32 = ..\MarbleMadness_cd32.slave
+AMIGASRC = amiga
+SOURCE = $(AMIGASRC)/MarbleHD.s
+GAME_INCS = $(PROGNAME).inc $(PROGNAME)_regions.inc
+AMIGA_DEPS = $(AMIGASRC)/amiga.68k $(AMIGASRC)/marble_renderer.68k $(AMIGASRC)/marble_hud.68k $(AMIGASRC)/gfx_planes.inc $(AMIGASRC)/utility_macros.inc $(AMIGASRC)/whdload_funcs.i $(GAME_INCS)
+
+# those 2 are defined for my PC, should include whdload.i
+# and system includes.
+HDBASE = K:\jff\AmigaHD
+WHDBASE = $(HDBASE)\PROJETS\HDInstall\DONE\WHDLoad
+WHDASM = vasmm68k_mot -DDATETIME -I$(HDBASE)/amiga39_JFF_OS/include -I$(WHDBASE)\Include -I$(WHDBASE) -devpac -nosym -Fhunkexe
+
+#################################################################
+# build configurations: executable, assembler options
+#################################################################
+CONFIGS = aga cd32
+
+EXE_aga = $(DATA)/$(PROGNAME)
+EXE_cd32 = $(DATA)/$(PROGNAME)_cd32
+
+ASFLAGS_aga = -m68020
+ASFLAGS_cd32 = -m68020 --defsym CONFIG_CD32=1
+
+all: $(foreach c,$(CONFIGS),$(EXE_$(c))) $(WHDLOADER) $(WHDLOADER_DEV) $(WHDLOADER_CD32)
+
+# one object directory per configuration (obj_aga, obj_cd32), amiga.o
+# linked first (CD32: header with the CD routines, at the start of the program)
+# $(1): configuration
+define BUILD_CONFIG
+$$(EXE_$(1)): obj_$(1)/amiga.o obj_$(1)/$(PROGNAME).o
+	m68k-amigaos-ld -o $$@ $$^
+
+obj_$(1)/amiga.o: $(AMIGA_DEPS) | obj_$(1)
+	$(ASM_BASE) $$(ASFLAGS_$(1)) $(OPT_RELEASE) -I$(AMIGASRC) -I$(AMIGASRC)/mit_includes $(AMIGASRC)/amiga.68k -o $$@
+obj_$(1)/$(PROGNAME).o: $(PROGNAME).68k $(PROGNAME)_relocs.68k patchlist.68k $(GAME_INCS) | obj_$(1)
+	$(ASM_BASE) $$(ASFLAGS_$(1)) $(OPT_RELEASE) $(PROGNAME).68k -o $$@
+
+obj_$(1):
+	mkdir obj_$(1)
+endef
+$(foreach c,$(CONFIGS),$(eval $(call BUILD_CONFIG,$(c))))
+
+clean:
+	-rmdir /s /q $(foreach c,$(CONFIGS),obj_$(c))
+	-del $(subst /,\,$(foreach c,$(CONFIGS),"$(EXE_$(c))"))
+
+palettes:
+	cmd /c ..\assets\amiga\make_palettes.py $(NB_PLANES)
+
+patchlist.68k $(PROGNAME)_relocs.68k: ..\tools\generate_patches.py ..\tools\patches_manual.py
+	cmd /c ..\tools\generate_patches.py
+
+#################################################################
+# WHDLoad slaves
+#################################################################
+$(WHDLOADER) : $(SOURCE)
+	wdate.py> datetime
+	$(WHDASM) -o $(WHDLOADER) $(SOURCE)
+$(WHDLOADER_DEV) : $(SOURCE)
+	wdate.py> datetime
+	$(WHDASM) -DDEV_MODE -o $(WHDLOADER_DEV) $(SOURCE)
+$(WHDLOADER_CD32) : $(SOURCE)
+	wdate.py> datetime
+	$(WHDASM) -DCONFIG_CD32 -o $(WHDLOADER_CD32) $(SOURCE)
+
+.PHONY: all clean palettes

@@ -1,0 +1,33 @@
+*.o
+*.pyc
+__pycache__
+*.zip
+*.lha
+*.slave
+*.exe
+src/datetime
+src/obj_*/
+dist/
+# original ROMs: not distributed
+data/136032.*
+data/136033.*
+# built programs, saved scores
+data/marble
+data/marble_cd32
+data/highscores
+# test benches
+tools/harness/musashi/
+tools/harness/musashi_a/
+tools/harness/musashi_src/
+tools/harness/fake6502.[ch]
+tools/harness/arcsim
+tools/harness/gsim
+tools/harness/amigasim
+tools/harness/survey_mm
+tools/harness/pens_mm
+tools/harness/gfx_mm
+tools/harness/pchist.txt
+tools/harness/*.so
+tools/harness/*.elf
+tools/harness/*.bin
+tools/harness/*.sym
