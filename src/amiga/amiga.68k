@@ -617,6 +617,35 @@ play_sound:
 	movem.l	(a7)+,d0-d1/a0
 	rts
 
+
+
+* plays a module (ptplayer)
+* < A0: module (in chip memory, samples included)
+* < D0.W: start song position
+* preserves all registers
+play_module:
+	movem.l	d0-d1/a0-a1/a6,-(a7)
+	lea		_custom,a6
+	jsr		_mt_end					| current tune off (trashes D0/A0)
+	movem.l	(a7),d0-d1/a0-a1		| module & start position again
+	sub.l	a1,a1					| samples are in the module
+	jsr		_mt_init
+	jsr		_mt_start
+	movem.l	(a7)+,d0-d1/a0-a1/a6
+	rts
+
+stop_module:
+	movem.l	d0-d1/a0-a1/a6,-(a7)
+	lea		_custom,a6
+	jsr		_mt_end
+	movem.l	(a7)+,d0-d1/a0-a1/a6
+	rts
+
+
+_mt_start:
+	move.b	#1,_mt_Enable
+    rts
+
 	.ifne	OPT_CD_MUSIC
 *****************************************************************
 * CD audio tracks (CD32load, routines set by the slave in the program

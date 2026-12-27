@@ -39,6 +39,7 @@ AMIGASRC = amiga
 SOURCE = $(AMIGASRC)/MarbleHD.s
 GAME_INCS = $(PROGNAME).inc $(PROGNAME)_regions.inc
 AMIGA_DEPS = $(AMIGASRC)/amiga.68k $(AMIGASRC)/marble_renderer.68k $(AMIGASRC)/marble_hud.68k $(AMIGASRC)/gfx_planes.inc $(AMIGASRC)/utility_macros.inc $(AMIGASRC)/whdload_funcs.i $(GAME_INCS)
+ASSETS = ..\assets\amiga
 
 # those 2 are defined for my PC, should include whdload.i
 # and system includes.
@@ -64,7 +65,7 @@ all: $(foreach c,$(CONFIGS),$(EXE_$(c))) $(WHDLOADER) $(WHDLOADER_DEV) $(WHDLOAD
 # $(1): configuration
 define BUILD_CONFIG
 $$(EXE_$(1)): obj_$(1)/amiga.o obj_$(1)/$(PROGNAME).o
-	m68k-amigaos-ld -o $$@ $$^
+	m68k-amigaos-ld -o $$@ $$^ $(ASSETS)/pfplayer.a
 
 obj_$(1)/amiga.o: $(AMIGA_DEPS) | obj_$(1)
 	$(ASM_BASE) $$(ASFLAGS_$(1)) $(OPT_RELEASE) -I$(AMIGASRC) -I$(AMIGASRC)/mit_includes $(AMIGASRC)/amiga.68k -o $$@
@@ -81,7 +82,7 @@ clean:
 	-del $(subst /,\,$(foreach c,$(CONFIGS),"$(EXE_$(c))"))
 
 palettes:
-	cmd /c ..\assets\amiga\make_palettes.py $(NB_PLANES)
+	cmd /c $(ASSETS)\make_palettes.py $(NB_PLANES)
 
 patchlist.68k $(PROGNAME)_relocs.68k: ..\tools\generate_patches.py ..\tools\patches_manual.py
 	cmd /c ..\tools\generate_patches.py
