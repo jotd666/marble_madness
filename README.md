@@ -1,35 +1,14 @@
 # Marble Madness (Atari Games 1984) - Amiga AGA port
 
 Port of the arcade game to the Amiga 1200/4000 & CD32 (AGA, 68020+), running
-the **original 68010 program ROM** (Atari System 1 BIOS + cartridge, rev 6,
-patched, like Marble Madness II, Gauntlet and Road Blasters), with an Amiga
+the **original 68010 program ROM** (Atari System 1 BIOS + cartridge, rev 6), with an Amiga
 layer for video, mice and sound.
 
-Status: complete game, no sound yet. Tested in the test bench
-(`tools/harness/amigasim`), **not yet on WinUAE or a real Amiga**.
+## Credits
 
-## Files needed in `data/`
-
-The original ROMs (MAME sets `marble` and `atarisy1`), unchanged:
-
-    136032.205.l13  136032.206.l12  136032.104.f5          (BIOS, text)
-    136033.623  136033.624  136033.625  136033.626
-    136033.627  136033.628  136033.229  136033.630         (program)
-    136033.107  136033.108                                 (slapstic ROMs)
-    136033.137 ... 136033.146  136033.149  136033.151
-    136033.153                                             (graphics)
-
-plus `palettes_6.bin` (generated, in the repository) and the program. High
-scores & settings: `highscores`, saved in attract mode when they have
-changed and when quitting (not saved if a cheat or the start race option
-was used).
-
-## Slaves
-
-- `MarbleMadness.slave`: 2MB chip + 1MB fast
-- `MarbleMadness_dev.slave`: the same with 2MB fast
-- `MarbleMadness_cd32.slave`: chip memory only, below $1E0000 (CD32load), with
-  the CD audio routines (same header as Marble Madness II)
+- Claude A.I: graphics glue, sfx & module conversion
+- JOTD: direction, integration, sound glue, ideas and playtesting
+- TwinGamesSoftware: pfplayer (ptplayer clone)
 
 ## Controls
 
@@ -38,8 +17,7 @@ was used).
   players), when no race is played & on the "continue" screen
 - high score initials: roll the mouse, both buttons select
 - keyboard: 5/6: coins, 1/2: start, P: pause, F10: quit
-- development build only (RELEASE not defined): F1: next race, F2: 60
-  seconds, F9: crash (restarts with WHDLoad)
+
 
 ## Options
 
@@ -67,3 +45,44 @@ intermediate races. 128: all exact. 32: visible differences.
   (receives the arcade sound commands), `music_commands` for the CD tracks
 
 See `technical.md` for the details.
+
+## Bring your own roms (from MAME marble.zip and atarisy1.zip)
+
+136032.101.e3
+136032.102.e5
+136032.103.f7
+136032.104.f5
+136032.105.l13
+136032.106.l12
+136032.107.b2
+136032.114.j11
+136032.115.j10
+136032.205.l13
+136032.206.l12
+136033.107
+136033.108
+136033.118
+136033.119
+136033.137
+136033.138
+136033.139
+136033.140
+136033.141
+136033.142
+136033.143
+136033.144
+136033.145
+136033.146
+136033.149
+136033.151
+136033.153
+136033.229
+136033.421
+136033.422
+136033.623
+136033.624
+136033.625
+136033.626
+136033.627
+136033.628
+136033.630

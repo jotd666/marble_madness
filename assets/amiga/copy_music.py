@@ -26,17 +26,20 @@ MUSIC = {
 
 def doit(src,data):
     biggest = 0
+
     for code, track in sorted(MUSIC.items()):
-        files = glob.glob(os.path.join(src, "mm1_%s_*.mod" % track))
+
+        files = src.glob(f"mm1_{track}_*.mod")
         if not files:
-            print("missing: track %s (command %02x)" % (track, code))
+            print(f"missing: track {track} (command {code:02x})")
             continue
         dst = data
         dst.mkdir(exist_ok=True,parents=True)
         out = dst  / ("music_%02x.mod" % code)
-        shutil.copy(files[0], out)
+        mod = list(files)[0]
+        shutil.copy(mod, out)
         biggest = max(biggest, os.path.getsize(out))
-        print("%s -> %s" % (os.path.basename(files[0]), os.path.basename(out)))
+        print("%s -> %s" % (mod.name, os.path.basename(out)))
     print("biggest module: %d bytes (MAX_MODULE_SIZE in amiga.68k: 0x30000 = %d)" % (biggest, 0x30000))
     if biggest > 0x30000:
         print("*** too big for the buffer: raise MAX_MODULE_SIZE")

@@ -1,0 +1,113 @@
+* test harness OSD layer (Musashi, gsim). Host calls: write the call
+* number to HOSTCALL, parameters/results in D0
+	.include	"marble.inc"
+
+HOSTCALL = 0xFFFFFF00
+HC_BREAK = 1
+HC_FATAL = 2
+HC_SOUND = 3
+HC_NEXT_EVENT = 4		| > D0: event (0: none), D1: parameter
+HC_SOUND_RESET = 7
+HC_ROM_READY = 8
+
+EV_VBL = 1
+EV_RESPONSE = 4			| D1: response byte
+
+	.global	osd_break
+	.global	osd_fatal_error
+	.global	osd_flush_caches
+	.global	osd_game_waiting
+	.global	osd_game_running
+	.global	osd_sound_command
+	.global	osd_sound_reset
+	.global	osd_rom_ready
+	.global	harness_start
+	.global	harness_config
+
+	.text
+harness_start:
+	* config block filled by the C side: rom_base, region bases
+	lea		harness_config,a0
+	move.l	(a0)+,rom_base
+	lea		ram_region_bases,a1
+	moveq	#NB_RAM_REGIONS-1,d0
+0:
+	move.l	(a0)+,(a1)+
+	dbf		d0,0b
+	lea		temp_stack_top,a7
+	jmp		game_reset
+
+* host interrupt (level 7: above every game mask). A game interrupt is only
+* delivered if the interrupted code's mask allows its arcade level, else it
+* stays pending (the host fires again on the next line)
+host_interrupt:
+	movem.l	d0-d1,-(a7)
+0:
+	move.w	(8,a7),d0				| interrupted SR
+	and.w	#0x0700,d0
+	move.w	#HC_NEXT_EVENT,HOSTCALL	| < D0: effective mask, > D0: event (0: none), D1: parameter
+	tst.w	d0
+	jeq		9f
+	cmp.w	#EV_VBL,d0
+	jne		11f
+	jbsr	game_vbl_irq
+	jra		0b
+11:
+	move.w	d1,d0
+	jbsr	game_sound_irq
+	jra		0b
+9:
+	movem.l	(a7)+,d0-d1
+	rte
+
+fatal_exception:
+	move.w	#HC_FATAL,HOSTCALL
+	jra		fatal_exception
+
+osd_break:
+	move.w	#HC_BREAK,HOSTCALL
+	rts
+osd_fatal_error:
+	move.w	#HC_FATAL,HOSTCALL
+	rts
+* VBR = 0: our vectors in low memory (= the ROM copy when rom_base = 0,
+* the game handlers are called through game_vectors)
+osd_rom_ready:
+	movem.l	d0/a0-a1,-(a7)
+	sub.l	a0,a0
+	lea		host_interrupt(pc),a1
+	move.l	a1,(0x7C,a0)
+	move.l	a1,(0x6C,a0)			| level 3 (Amiga-like host: -hostlevel 3)
+	lea		game_irq_trap,a1
+	move.l	a1,(0x80+GAME_IRQ_TRAP*4,a0)
+	lea		fatal_exception(pc),a1
+	moveq	#2,d0
+1:
+	move.l	a1,(a0,d0.w*4)
+	addq.w	#1,d0
+	cmp.w	#12,d0
+	jne		1b
+	move.w	#HC_ROM_READY,HOSTCALL
+	movem.l	(a7)+,d0/a0-a1
+	rts
+osd_flush_caches:
+	rts
+osd_game_waiting:
+	rts
+osd_game_running:
+	rts
+osd_sound_command:
+	move.w	#HC_SOUND,HOSTCALL
+	rts
+osd_sound_reset:
+	move.w	#HC_SOUND_RESET,HOSTCALL
+	rts
+
+	.data
+	.align	4
+harness_config:
+	.skip	4*(1+NB_RAM_REGIONS)
+	.bss
+	.align	4
+	.skip	0x1000
+temp_stack_top:

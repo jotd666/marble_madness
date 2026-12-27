@@ -30,12 +30,11 @@ sound_settings_dict = {
 
 }
 
-def convert(low_memory):
+def convert(low_memory=False):
     if not shutil.which("sox"):
         raise Exception("sox command not in path, please install it")
     # BTW convert wav to mp3: ffmpeg -i input.wav -codec:a libmp3lame -b:a 330k output.mp3
-    dsts = "32col" if low_memory else "64col"
-    out_dir = pathlib.Path(src_dir) / dsts
+    out_dir = pathlib.Path(src_dir)
     out_dir.mkdir(exist_ok=True)
     outfile = out_dir/"sounds.68k"
     sndfile = out_dir/"sound_entries.68k"
@@ -94,10 +93,22 @@ def convert(low_memory):
 
 
 
-    music_vol = 40
+    music_vol = 50
 
 
+    music_dict = {
+"PRACTICE_SND" : {"index":0x08,"pattern":0,"volume":music_vol},
+"BEGINNER_SND" : {"index":0x0A,"pattern":0,"volume":music_vol},
+"AERIAL_SND" : {"index":0x0E,"pattern":0,"volume":music_vol},
+"AERIAL2_SND" : {"index":0x10,"pattern":0,"volume":music_vol},
+"HIGH_SCORE_SND" : {"index":0x1b,"pattern":0,"volume":music_vol},
+"GAME_OVER_SND" : {"index":0x3F,"pattern":0,"volume":music_vol},
+"ULTIMATE_SND" : {"index":0x18,"pattern":0,"volume":music_vol},
+"SILLY_SND" : {"index":0x14,"pattern":0,"volume":music_vol},
+}
 
+
+    sound_dict.update(music_dict)
 
 
 
@@ -261,9 +272,9 @@ def convert(low_memory):
 
 
 
-    copy_music.doit(this_dir / "../sound/tunes", data_dir)
+    copy_music.doit(sound_dir_master / "tunes", data_dir)
 
-convert(True)
-convert(False)
+convert()
+
 
 

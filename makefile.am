@@ -64,16 +64,20 @@ all: $(foreach c,$(CONFIGS),$(EXE_$(c))) $(WHDLOADER) $(WHDLOADER_DEV) $(WHDLOAD
 # linked first (CD32: header with the CD routines, at the start of the program)
 # $(1): configuration
 define BUILD_CONFIG
-$$(EXE_$(1)): obj_$(1)/amiga.o obj_$(1)/$(PROGNAME).o
+$$(EXE_$(1)): obj_$(1)/amiga.o obj_$(1)/sounds.o obj_$(1)/$(PROGNAME).o
 	m68k-amigaos-ld -o $$@ $$^ $(ASSETS)/pfplayer.a
 
 obj_$(1)/amiga.o: $(AMIGA_DEPS) | obj_$(1)
 	$(ASM_BASE) $$(ASFLAGS_$(1)) $(OPT_RELEASE) -I$(AMIGASRC) -I$(AMIGASRC)/mit_includes $(AMIGASRC)/amiga.68k -o $$@
 obj_$(1)/$(PROGNAME).o: $(PROGNAME).68k $(PROGNAME)_relocs.68k patchlist.68k $(GAME_INCS) | obj_$(1)
 	$(ASM_BASE) $$(ASFLAGS_$(1)) $(OPT_RELEASE) $(PROGNAME).68k -o $$@
+obj_$(1)/sounds.o: $(AMIGASRC)/sounds.68k
+	$(ASM_BASE) -I$(AMIGASRC) $(AMIGASRC)/sounds.68k -o $$@
 
 obj_$(1):
 	mkdir obj_$(1)
+	
+
 endef
 $(foreach c,$(CONFIGS),$(eval $(call BUILD_CONFIG,$(c))))
 
@@ -86,6 +90,9 @@ palettes:
 
 patchlist.68k $(PROGNAME)_relocs.68k: ..\tools\generate_patches.py ..\tools\patches_manual.py
 	cmd /c ..\tools\generate_patches.py
+$(AMIGASRC)/sounds.68k $(AMIGASRC)/sound_entries.68k: $(ASSETS)/convert_sounds.py 
+	cmd /c $(ASSETS)\convert_sounds.py
+
 
 #################################################################
 # WHDLoad slaves
