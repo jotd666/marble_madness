@@ -30,7 +30,7 @@ sound_settings_dict = {
 
 }
 sound_settings_dict = {i: {'channel': 2, 'loops': True, "sample_rate":4000}
-    for i in (0x39,0x43,0x47,0x49,0x4B,0x4D,0x4F,0x51)}
+    for i in (0x39, 0x47, 0x49, 0x4B, 0x4D, 0x4F, 0x51)}
 
 def convert(low_memory=False):
     if not shutil.which("sox"):

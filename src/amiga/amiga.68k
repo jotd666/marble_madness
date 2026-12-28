@@ -9,6 +9,10 @@
 *   "marble" & "atarisy1") and relocated in fast memory (OPT_ROM_IN_FAST), or
 *   at address 0, in chip memory. Arcade hardware/RAM regions are shadow
 *   memory
+*   outside RELEASE, when the program is in fast memory: its old area in chip
+*   memory (0x100-0x88000) is filled with ILLEGAL & read/write protected, and
+*   the ROM is write protected (WHDLoad with MMU): a missing reloc or a wrong
+*   pointer stops there. See protect_old_rom_area
 * - interrupts: the game vertical blank interrupt is called from the copper
 *   interrupt (level 1), 6 times every 5 PAL frames (60Hz logic)
 * - inputs: mice (the arcade has trackballs), written in the shadow I/O
@@ -69,6 +73,8 @@ MUSIC_VOLUME = 40
 * sound commands: 0 to 0x67, the sound CPU ignores the others
 NB_SOUND_COMMANDS = 0x68
 NB_TUNES = 0x40
+* channel of all the looped sounds (sound_settings_dict, convert_sounds.py)
+LOOP_CHANNEL = 2
 	.ifdef	CONFIG_CD32
 OPT_CHIP_ONLY = 1
 OPT_CD_MUSIC = 1
@@ -384,7 +390,59 @@ load_program_rom:
 	dbf		d0,2b
 	.endif
 	st.b	game_vectors_valid
+	.ifne	OPT_ROM_IN_FAST
+	.ifndef	RELEASE
+	jbsr	protect_old_rom_area
+	.endif
+	.endif
 	rts
+
+	.ifne	OPT_ROM_IN_FAST
+	.ifndef	RELEASE
+* program in fast memory: a missing reloc reads, writes or jumps to the old
+* ROM address, in chip memory. Nothing uses this memory (the program chip
+* hunks start at 0x88000, see START_CHIP in MarbleHD.s):
+* - all of it is filled with ILLEGAL: a jump there always stops
+* - it's read/write protected (WHDLoad needs an MMU, else nothing happens),
+*   except the first page, because of the vectors
+OLD_ROM_PROTECT_START = 0x1000
+protect_old_rom_area:
+	movem.l	d0-d1/a0-a2,-(a7)
+	lea		0x100.W,a0
+	move.l	#(ROM_SIZE-0x100)/4,d0
+	move.l	#0x4AFC4AFC,d1			| ILLEGAL
+0:
+	move.l	d1,(a0)+
+	subq.l	#1,d0
+	jne		0b
+	move.l	_resload,a2
+	lea		OLD_ROM_PROTECT_START,a0
+	move.l	#ROM_SIZE-OLD_ROM_PROTECT_START,d0
+	jsr		(resload_ProtectReadWrite,a2)
+	movem.l	(a7)+,d0-d1/a0-a2
+	rts
+
+* the program never writes in its ROM: a write there is a missing RAM reloc
+* or a bug. Only 0-0x2FFFF (BIOS & cartridge): the slapstic window at 0x80000
+* is written when the bank changes. Whole 4K pages only, the other variables
+* of the first and last ones would be slow to access
+protect_program_rom:
+	movem.l	d0-d1/a0-a2,-(a7)
+	move.l	_resload,a2
+	move.l	rom_base,d0
+	move.l	d0,d1
+	add.l	#0xFFF,d0
+	and.w	#0xF000,d0
+	move.l	d0,a0					| first whole page
+	add.l	#0x30000,d1
+	and.w	#0xF000,d1
+	sub.l	d0,d1
+	move.l	d1,d0					| length
+	jsr		(resload_ProtectWrite,a2)
+	movem.l	(a7)+,d0-d1/a0-a2
+	rts
+	.endif
+	.endif
 
 * < A0: file name, A4: address of the first byte
 load_program_rom_file:
@@ -403,6 +461,11 @@ load_program_rom_file:
 * called by game_reset once the program is patched, just before the BIOS
 * starts: our vectors in low memory
 osd_rom_ready:
+	.ifne	OPT_ROM_IN_FAST
+	.ifndef	RELEASE
+	jbsr	protect_program_rom
+	.endif
+	.endif
 	movem.l	d0-d1/a0-a1/a6,-(a7)
 	sub.l	a0,a0
 	pea		level1_interrupt(pc)
@@ -702,6 +765,23 @@ real_sound_start:
 	move.b	d0,delayed_sound
 	jra		10f
 5:
+	* a marble falls: the game only sends the stop command of a vacuum hood
+	* (0x47-0x51, loops) when the hood has finished, sometimes long after the
+	* marble was lost. It also hides the fall sound (same channel here). Not
+	* the same as the arcade, which plays both
+	cmp.w	#0x45,d0
+	jne		6f
+	cmp.b	#0x43,channel_sounds+LOOP_CHANNEL
+	jcs		6f
+	cmp.b	#0x52,channel_sounds+LOOP_CHANNEL
+	jcc		6f
+	clr.b	channel_sounds+LOOP_CHANNEL
+	move.w	d0,-(a7)
+	moveq	#LOOP_CHANNEL,d0
+	jsr		_mt_stopfx				| trashes D0/A0
+	move.w	(a7)+,d0
+	lea		sound_table,a0
+6:
 	move.w	(2,a0,d0.w*8),d1	| loop flag
 	move.l	(4,a0,d0.w*8),a0
 	move.w	d0,d2			| command
