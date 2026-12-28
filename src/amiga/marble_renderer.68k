@@ -18,6 +18,9 @@
 * - masks: the arcade priority bit is only used by objects made of pen 1:
 *   they show the playfield again, over the marbles that go behind walls.
 *   Same blit, but the source is the restore buffer
+* - shadows: masks with pens 2 & 3 (end of the wave of the intermediate race).
+*   The arcade shows a darker colour of the playfield there: with this wave
+*   it's always the same one for each pen. Here: mask, then these pixels
 * - graphics: converted from the original graphics ROMs when needed, and
 *   kept in 2 caches (tiles: any memory, objects: chip memory)
 * - palette: dynamic. Each Amiga colour register gets the colour of an
@@ -88,6 +91,8 @@ MAX_LIST_LENGTH = 0x38	| (arcade hardware limit)
 
 * blitter job: 1 blit
 JOB_KIND = 0			| .w 0: draw, 1: erase, 2: mask (draws the restore buffer)
+KIND_MASK_AND_SHADOW = 3	| get_bob only: 2 jobs: mask, then
+KIND_SHADOW = 4				| shadow: draw, with the second mask of the bob
 JOB_SIZE = 2			| .w bltsize
 JOB_SOURCE = 4			| .l mask (A), or restore buffer
 JOB_DEST = 8			| .l
@@ -122,6 +127,10 @@ PAL_OBJECTS = 0
 PAL_PLAYFIELD = 128
 PAL_REGISTERS = 256
 PAL_SIZEOF = PAL_REGISTERS+NB_COLORS*2
+* shadow of the wave: playfield entries with the same colours as the arcade
+* ones (0x3F2: dark grey, 0x3F3: dark brown)
+SHADOW_PEN_2 = 0x0D
+SHADOW_PEN_3 = 0x01
 
 	.macro	MUL_TABLE_L value,len
 mulL\value\()_table:
@@ -1254,6 +1263,16 @@ draw_object:
 	clr.w	(RC_RANK,a1)			| not drawn: new object next time
 	rts
 0:
+	cmp.w	#KIND_MASK_AND_SHADOW,d0
+	jne		add_object_jobs
+	movem.l	a0/a1/a3,-(a7)
+	moveq	#2,d0
+	jbsr	add_object_jobs
+	movem.l	(a7)+,a0/a1/a3
+	moveq	#KIND_SHADOW,d0
+
+* < A0: frame entry, A1: record, A3: bob, A4: screen, D0: kind
+add_object_jobs:
 	move.l	c_job_end,a5			| job being written (not visible to the chain yet)
 	cmp.l	#r_jobs+JOB_SIZEOF*(MAX_JOBS-2),a5
 	jcs		1f
@@ -1290,8 +1309,8 @@ draw_object:
 	* shifts
 	ror.w	#4,d3
 	clr.w	(JOB_CON1,a5)
-	tst.w	(JOB_KIND,a5)
-	jne		3f						| mask: the B source (screen area) isn't shifted
+	cmp.w	#2,(JOB_KIND,a5)
+	jeq		3f						| mask: the B source (screen area) isn't shifted
 	move.w	d3,(JOB_CON1,a5)
 3:
 	or.w	#0x0FCA,d3				| A,B,C,D, D = A.B + /A.C
@@ -1322,6 +1341,11 @@ draw_object:
 	move.w	(FE_H,a0),d2
 	mulu	d3,d2					| the mask is after the bob
 	add.l	d2,a2
+	cmp.w	#KIND_SHADOW,(JOB_KIND,a5)
+	jne		0f
+	add.l	d2,a2					| second mask
+	clr.w	(JOB_KIND,a5)
+0:
 	move.l	a2,(JOB_SOURCE,a5)
 	* what must be erased next time
 	move.w	d0,d2					| buffer word
@@ -1421,7 +1445,7 @@ set_job_destination:
 * < A1: record
 * > A3: bob address, 0 if there's no more room (cache flushed before the
 *   next frame)
-* > D0.W: JOB_KIND: 0, 2 if it's a mask
+* > D0.W: JOB_KIND: 0, 2 if it's a mask, KIND_MASK_AND_SHADOW
 * preserves the others
 get_bob:
 	movem.l	d1-d2/a0,-(a7)
@@ -1453,14 +1477,18 @@ get_bob:
 2:
 	move.l	(4,a0,d1.w*8),a3
 3:
-	* bit 0 of the address: only pen 1 (mask if the priority bit is set)
+	* priority bit: mask. Bit 0 of the address: only pen 1, else there's also
+	* a shadow
 	move.l	a3,d1
 	moveq	#0,d0
 	bclr	#0,d1
-	jeq		4f
+	sne		d2
 	btst	#ATTR_MASK-8,(RC_ATTR,a1)
 	jeq		4f
 	moveq	#2,d0
+	tst.b	d2
+	jne		4f
+	moveq	#KIND_MASK_AND_SHADOW,d0
 4:
 	move.l	d1,a3
 	movem.l	(a7)+,d1-d2/a0
@@ -1481,6 +1509,10 @@ convert_bob:
 	jcc		90f
 	move.l	bob_cache_ptr,a4
 	lea		(a4,d5.l*2),a5
+	btst	#ATTR_MASK-8,(RC_ATTR,a1)
+	jeq		1f
+	add.l	d5,a5					| room for the mask of the shadow
+1:
 	cmp.l	#bob_cache+BOB_CACHE_SIZE,a5
 	jls		0f
 90:
@@ -1573,11 +1605,68 @@ convert_bob:
 	tst.l	d5
 	jne		21f
 	addq.l	#1,a3					| only pen 1
+	jra		22f
 21:
+	move.l	(4+9*4,a7),a1			| record (A1 at the start)
+	btst	#ATTR_MASK-8,(RC_ATTR,a1)
+	jeq		22f
+	jbsr	convert_shadow
+22:
 	move.l	(a7)+,a0
 	move.l	a3,(a0)
 99:
 	movem.l	(a7)+,d0-d7/a0-a2/a4-a6
+	rts
+
+* mask with other pens than 1: replaces the planes, adds the second mask
+* < A0: end of the graphics, A1: record, A3: bob, A5: end of the first mask
+* < A6: mirror_byte_table, D7.B: flip
+* trashes D0-D6/A0/A2/A4-A5
+convert_shadow:
+	moveq	#15,d6
+	and.w	(RC_ATTR,a1),d6
+	addq.w	#1,d6
+	lsl.w	#3,d6					| lines
+	sub.w	d6,a0					| first line
+	subq.w	#1,d6
+	move.l	a3,a4
+	* registers of the 2 colours
+	move.w	r_context,d0
+	mulu	#PAL_SIZEOF,d0
+	lea		palettes,a2
+	add.l	d0,a2
+	move.b	(PAL_PLAYFIELD+SHADOW_PEN_2,a2),d3
+	move.b	(PAL_PLAYFIELD+SHADOW_PEN_3,a2),d4
+1:
+	moveq	#0,d0
+	moveq	#0,d1
+	move.b	(MO_PLANE_SIZE,a0),d0
+	or.b	(2*MO_PLANE_SIZE,a0),d0	| pens 2 and more
+	move.b	(a0)+,d1
+	and.b	d0,d1					| pen 3
+	tst.b	d7
+	jeq		2f
+	move.b	(a6,d0.w),d0
+	move.b	(a6,d1.w),d1
+2:
+	move.b	d0,d2
+	sub.b	d1,d2					| pen 2
+	.set	shadow_plane,0
+	.rept	NB_PLAYFIELD_PLANES
+	btst	#shadow_plane,d3
+	sne		d5
+	and.b	d2,d5
+	move.b	d5,(a4)
+	btst	#shadow_plane,d4
+	sne		d5
+	and.b	d1,d5
+	or.b	d5,(a4)+
+	sf		(a4)+
+	move.b	d0,(a5)+				| mask
+	sf		(a5)+
+	.set	shadow_plane,shadow_plane+1
+	.endr
+	dbf		d6,1b
 	rts
 
 *****************************************************************

@@ -29,6 +29,8 @@ sound_settings_dict = {
 0x3E : {"priority":50},   #
 
 }
+sound_settings_dict = {i: {'channel': 2, 'loops': True, "sample_rate":4000}
+    for i in (0x39,0x43,0x47,0x49,0x4B,0x4D,0x4F,0x51)}
 
 def convert(low_memory=False):
     if not shutil.which("sox"):
@@ -39,7 +41,7 @@ def convert(low_memory=False):
     outfile = out_dir/"sounds.68k"
     sndfile = out_dir/"sound_entries.68k"
 
-    hq_sample_rate = 5000 if low_memory else 8000  #{"aga":18004,"ecs":12000,"ocs":11025}[mode]
+    hq_sample_rate = 5000 if low_memory else 11025  #{"aga":18004,"ecs":12000,"ocs":11025}[mode]
     lq_sample_rate = hq_sample_rate//2 # if aga_mode else 8000
 
 
@@ -271,10 +273,28 @@ def convert(low_memory=False):
 
 
 
+    rval = copy_music.doit(sound_dir_master / "tunes", data_dir)
+    return rval
 
-    copy_music.doit(sound_dir_master / "tunes", data_dir)
+rval = convert()
 
-convert()
+##rval = {8: 'mm1_02_practice.mod', 10: 'mm1_05_beginner.mod', 12: 'mm1_06_intermediate.mod', 14: 'mm1_07_aerial_1.mod', 16: 'mm1_08_aerial_2.mod', 20: 'mm1_09_silly.mod', 24: 'mm1_10_ultimate.mod', 27: 'mm1_12_high_score.mod', 63: 'mm1_13_game_over.mod'}
+##stop_commands = {9,0xB,0xD,0x12,0x11,0x17,0x19,0}
+##
+##tunes = [0]*0x40
+##for s in stop_commands:
+##    tunes[s] = -1
+##for key,name in rval.items():
+##    tunes[key] = name.replace(".mod","_name")
+##
+##for i,t in enumerate(tunes):
+##    print(f"\t.long\t{t}  | 0x{i:02x}")
+##
+##for t in tunes:
+##    if isinstance(t,str):
+##        s = t.replace("_name",".mod")
+##        print(f'{t}:\n\t.asciz\t"{s}"')
+
 
 
 

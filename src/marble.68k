@@ -381,13 +381,17 @@ wait_frame_hook:
 	rts
 
 * replaces MOVEA.L $3E(A1),A4 / MOVEA.L (A4),A2
-* null animation pointer: the arcade reads its vectors
+* null animation pointer, or animation already at its end marker (-1):
+* the arcade reads its vectors
 animation_pointer_hook:
 	move.l	(0x3E,a1),a4
 	move.l	(a4),a2
 	cmp.w	#0,a2
+	jeq		1f
+	cmp.w	#-1,a2
 	jne		0f
-	lea		game_vectors,a2
+1:
+	add.l	#game_vectors,a2
 0:
 	rts
 

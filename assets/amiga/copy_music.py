@@ -16,9 +16,11 @@ MUSIC = {
     0x0E: "07",  # aerial
     0x10: "08",  # aerial 2
     0x14: "09",  # silly
-    0x18: "10",  # ultimate
+    0x16: "10",  # silly 2
+    0x18: "11",  # ultimate
     0x1b: "12",  # highscore
     0x3f: "13",  # game over
+    0x1a: "14",  # congratulations
 
 }
 # no VGM rip: 0x04 (short jingle), 0x20 (long tune). Track 02 "credit" is
@@ -26,20 +28,27 @@ MUSIC = {
 
 def doit(src,data):
     biggest = 0
-
+    rval = {}
     for code, track in sorted(MUSIC.items()):
 
-        files = src.glob(f"mm1_{track}_*.mod")
+        files = list(src.glob(f"mm1_{track}_*.mod"))
         if not files:
             print(f"missing: track {track} (command {code:02x})")
             continue
+        if len( files)>1:
+            print(f"duplicate: track {track}")
+            continue
         dst = data
         dst.mkdir(exist_ok=True,parents=True)
-        out = dst  / ("music_%02x.mod" % code)
-        mod = list(files)[0]
+        #name = ("music_%02x.mod" % code)
+
+        mod = files[0]
+        out = dst  / mod.name
+        rval[code] = mod.name
         shutil.copy(mod, out)
         biggest = max(biggest, os.path.getsize(out))
         print("%s -> %s" % (mod.name, os.path.basename(out)))
     print("biggest module: %d bytes (MAX_MODULE_SIZE in amiga.68k: 0x30000 = %d)" % (biggest, 0x30000))
     if biggest > 0x30000:
         print("*** too big for the buffer: raise MAX_MODULE_SIZE")
+    return rval

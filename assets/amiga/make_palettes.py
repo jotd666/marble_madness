@@ -32,6 +32,8 @@ NAMES = ["practice", "beginner", "intermediate", "aerial", "silly", "ultimate", 
 UNUSED = 0xABCD
 # entry 0x200: always black (sky), register 0: background & border
 BLACK_ENTRY = 0x200
+# merged colours: largest difference (/255) if there's a choice
+MAX_DIFFERENCE = 25
 
 LEVELS = np.array([0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17])
 def rgb(w):
@@ -53,9 +55,16 @@ def make(c, z, nb):
     black = [g for g in groups.values() if (P[:, g[0]] == 0).all()]
     groups = [g for g in groups.values() if (P[:, g[0]] != 0).any()]
     nb_exact = len(groups) + 1
-    # distance: worst case, weighted so that the rare entries are merged first
+    # distance: worst case
     def dist(a, b):
         return np.sqrt(((C[:, a[0]] - C[:, b[0]]) ** 2).sum(1)).max()
+    # merge cost: distance * sqrt(pixels of the least visible one): the big
+    # surfaces keep their exact colour. No large difference if it can be avoided
+    pixels = z["pixels_%d" % c].astype(float) if "pixels_%d" % c in z else w
+    area = [sum(max(pixels[e], w[e]) for e in g) for g in groups]
+    def cost(D):
+        a = np.sqrt(np.array(area))
+        return D * np.minimum(a[:, None], a[None, :]) + np.where(D > MAX_DIFFERENCE, 1e6 * D, 0)
     n = len(groups)
     D = np.full((n, n), np.inf)
     for i in range(n):
@@ -63,10 +72,13 @@ def make(c, z, nb):
             D[i, j] = D[j, i] = dist(groups[i], groups[j])
     worst = 0
     while len(groups) > nb - 1:
-        i, j = sorted(np.unravel_index(D.argmin(), D.shape))    # i: most used (kept first)
+        i, j = np.unravel_index(cost(D).argmin(), D.shape)
+        if area[i] < area[j]:
+            i, j = j, i             # i: most visible, keeps its colour
         worst = max(worst, D[i, j])
         groups[i] = groups[i] + groups[j]
-        del groups[j]
+        area[i] += area[j]
+        del groups[j], area[j]
         m = np.maximum(D[i], D[j])
         D[i], D[:, i] = m, m
         D[i, i] = np.inf

@@ -8,6 +8,7 @@ layer for video, mice and sound.
 
 - Claude A.I: graphics glue, sfx & module conversion
 - JOTD: direction, integration, sound glue, ideas and playtesting
+- PascalDe73: icon
 - TwinGamesSoftware: pfplayer (ptplayer clone)
 
 ## Controls

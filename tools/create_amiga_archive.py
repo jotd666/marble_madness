@@ -2,7 +2,7 @@ import subprocess,os,glob,shutil,pathlib
 
 progdir = pathlib.Path(os.path.abspath(os.path.join(os.path.dirname(__file__),os.pardir)))
 
-gamename = "marble"
+gamename = "marble_madness"
 
 # directory where everything is built
 datadir = progdir / "data"
@@ -28,7 +28,7 @@ if os.path.exists(outdir):
 
 outdir.mkdir(exist_ok=True,parents=True)
 
-for file in ["README.md","MarbleMadness.slave","MarbleMadness_cd32.slave"]:
+for file in ["README.md","MarbleMadness.slave"]: #,"MarbleMadness_cd32.slave"]:
     shutil.copy(progdir / file,outdir)
 
 for info in (progdir / "assets" / "amiga").glob("*.info"):

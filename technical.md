@@ -31,15 +31,22 @@ window at 0x80000 when it changes.
 
 ## Relocations
 
-- the ROM stays at address 0, in chip memory: only the hardware & RAM
-  addresses are relocated (2442). ROM relocations (1698) are generated but
-  not used
+- hardware & RAM addresses are always relocated (2442)
+- `OPT_ROM_IN_FAST = 1` (`amiga.68k`, default except on the CD32): the arcade
+  program is loaded in `program_rom` (public BSS), `rom_base` = its address and
+  `marble.68k` applies `rom_relocs` (4156). 0: program at address 0, in chip
+  memory, `rom_relocs` isn't used
+- ROM relocations: 1698 from the labels of `marble.s`, the others (immediates,
+  data tables, animations, scripts, map headers) from the structures listed in
+  `tools/data_pointers.py`
+- the BIOS tests the address of the game entry (0x650, 0x4F7A: "no cartridge"
+  above 0x80000) and reads the ROM at address 0 (0x5E2): see
+  `tools/patches_manual.py`
+- not relocated: the RAM/ROM tests of the service mode (never used here) and
+  the unused routine 0x28E00
 - `src/marble.s` is made by `tools/disassemble.py`: recursive disassembly from
   the vectors + code executed in arcsim (`tools/trace`). Labels = addresses,
-  same convention as an IRA source: `generate_patches.py` only uses them. The
-  data pointers in ROM weren't reviewed one by one (see
-  `tools/data_pointer_candidates.txt`): to be done before moving the ROM to
-  fast memory
+  same convention as an IRA source: `generate_patches.py` uses them
 - all the relocated regions are in one 32K block, 64K aligned (the EEPROM code
   works on the low word of addresses)
 - the interrupt handlers of the game are called with TRAP #15, with VBR = 0
@@ -53,12 +60,12 @@ picture was drawn for another context.
 `make_palettes.py` gives each arcade palette entry a colour register, per
 context. The registers follow the arcade palette at each frame (fades,
 colour cycling). Entries that always have the same colour share a register.
-When there are too many colours, the closest ones are merged:
+When there are too many colours, close ones are merged, the least visible first:
 
 | bitplanes | biggest error (/255) | chip memory |
 |---|---|---|
 | 5 | 65 | -34K |
-| 6 | 21 (beginner), 10 (intermediate), 0 for the others | |
+| 6 | 25 on small details (beginner, intermediate), 0 for the others | |
 | 7 | 0 | +34K |
 
 ## Renderer (from Gauntlet)
@@ -70,10 +77,15 @@ When there are too many colours, the closest ones are merged:
   is checked per frame
 - objects: bobs, from a cache converted at runtime from the original ROMs.
   Masks: the playfield is copied from the restore buffer
+  Shadows (masks with pens 2 & 3, right end of the wave in the intermediate
+  race): on the arcade the colour is palette entry 0x300 + playfield pen * 16 +
+  object pen. It's always 0x3F2 / 0x3F3 there: a second blit draws fixed colours
 - blits are queued and done from the blitter interrupt
 - text: 6 sprites of 64 pixels, 3 colours for each block of 8 characters.
   With more than 3 colours in a block, the closest ones are merged
   (outline of the time digits)
+- the playfield starts at h 0x71 with a 32-bit fetch: needs a delay of 16 pixels
+  (BPLCON1), the fetch is aligned on 32 pixels (0x61, 0x81...)
 - NTSC: 238 lines displayed instead of 240
 
 60Hz logic on a PAL display: 6 game interrupts every 5 frames. A game interrupt
@@ -106,6 +118,8 @@ Track = 2 + position of the command in `music_commands`.
 - `make fetch`, `make dislib.so`, `make`
 - `arcsim`: arcade reference (68010 + 6502 + slapstic)
 - `gsim` (`build.sh`): patched & relocated game, compared to arcsim
+  `-rombase 1900000`: program relocated there, low memory unmapped (each access
+  is reported); `cmp_rombase.py`: RAM dumps compared to a run at address 0
 - `amigasim` (`build_amiga.sh`, `CHIP_ONLY=1` for the CD32 build): custom chips.
   Each picture is compared to the arcade rendering of the same video RAM
 - `run_sessions.sh`: 12 random games, 1 & 2 players, all the races

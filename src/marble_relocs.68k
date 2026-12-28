@@ -75,6 +75,14 @@ rom_relocs:
 	.long	0x00378	| lb_1001e
 	.long	0x00382	| lb_1001e
 	.long	0x003ae	| lb_003b6
+	.long	0x003bc	| lb_003c4
+	.long	0x003dc	| lb_003e4
+	.long	0x003f4	| lb_009f6
+	.long	0x00418	| lb_00420
+	.long	0x00426	| lb_009f6
+	.long	0x00442	| lb_0044a
+	.long	0x00452	| lb_009f6
+	.long	0x00462	| lb_0057a
 	.long	0x004c0	| lb_003a0
 	.long	0x004f0	| lb_004f8
 	.long	0x004fe	| lb_00506
@@ -104,8 +112,23 @@ rom_relocs:
 	.long	0x007c0	| lb_007c8
 	.long	0x007d0	| lb_007d8
 	.long	0x007e8	| lb_007f0
+	.long	0x007f2	| lb_007fa
+	.long	0x007fc	| lb_00804
+	.long	0x00806	| lb_0080e
+	.long	0x00810	| lb_00818
+	.long	0x0081a	| lb_00822
+	.long	0x00824	| lb_0082c
+	.long	0x00830	| lb_00838
+	.long	0x0083a	| lb_00842
+	.long	0x00844	| lb_0084c
 	.long	0x0087a	| lb_00882
 	.long	0x0089e	| lb_008a6
+	.long	0x008ce	| lb_008d6
+	.long	0x008ee	| lb_008f6
+	.long	0x0091a	| lb_00922
+	.long	0x00948	| lb_00950
+	.long	0x00978	| lb_00980
+	.long	0x009a2	| lb_009aa
 	.long	0x009c0	| lb_009e4
 	.long	0x00a0c	| lb_031d0
 	.long	0x00a12	| lb_03d62
@@ -114,6 +137,8 @@ rom_relocs:
 	.long	0x00a4a	| lb_06e76
 	.long	0x00a50	| lb_02572
 	.long	0x00a6c	| lb_00a74
+	.long	0x00a86	| lb_06e98
+	.long	0x00a8c	| lb_02572
 	.long	0x00ac6	| lb_00c0a
 	.long	0x00ad4	| lb_02572
 	.long	0x00ae2	| lb_00c4a
@@ -127,6 +152,54 @@ rom_relocs:
 	.long	0x00bb0	| lb_02e18
 	.long	0x00bc4	| lb_10042
 	.long	0x00be8	| lb_04dcc
+	.long	0x00c0a	| lb_06ed4
+	.long	0x00c0e	| lb_06ef4
+	.long	0x00c12	| lb_06f14
+	.long	0x00c16	| lb_06f34
+	.long	0x00c1a	| lb_06f54
+	.long	0x00c1e	| lb_06f74
+	.long	0x00c22	| lb_06f94
+	.long	0x00c26	| lb_06fb4
+	.long	0x00c2a	| lb_06fd4
+	.long	0x00c2e	| lb_06ff4
+	.long	0x00c32	| lb_07014
+	.long	0x00c36	| lb_07034
+	.long	0x00c3a	| lb_07054
+	.long	0x00c3e	| lb_07074
+	.long	0x00c42	| lb_07094
+	.long	0x00c46	| lb_070b4
+	.long	0x00c4a	| lb_070d4
+	.long	0x00c4e	| lb_070e2
+	.long	0x00c52	| lb_070f0
+	.long	0x00c56	| lb_070fe
+	.long	0x00c5a	| lb_0710c
+	.long	0x00c5e	| lb_0711a
+	.long	0x00c62	| lb_07128
+	.long	0x00c66	| lb_07136
+	.long	0x00c6a	| lb_07144
+	.long	0x00c6e	| lb_07152
+	.long	0x00c72	| lb_07160
+	.long	0x00c76	| lb_0716e
+	.long	0x00c7a	| lb_0717c
+	.long	0x00c7e	| lb_0718a
+	.long	0x00c82	| lb_07198
+	.long	0x00c86	| lb_071a6
+	.long	0x00c8a	| lb_071b4
+	.long	0x00c8e	| lb_071c2
+	.long	0x00c92	| lb_071d0
+	.long	0x00c96	| lb_071de
+	.long	0x00c9a	| lb_071ec
+	.long	0x00c9e	| lb_071fa
+	.long	0x00ca2	| lb_07208
+	.long	0x00ca6	| lb_07216
+	.long	0x00caa	| lb_07224
+	.long	0x00cae	| lb_07232
+	.long	0x00cb2	| lb_07240
+	.long	0x00cb6	| lb_0724e
+	.long	0x00cba	| lb_0725c
+	.long	0x00cbe	| lb_0726a
+	.long	0x00cc2	| lb_07278
+	.long	0x00cc6	| lb_07286
 	.long	0x00ef8	| #lb_06928
 	.long	0x00faa	| #lb_02572
 	.long	0x00fb6	| #lb_00f6a
@@ -139,6 +212,7 @@ rom_relocs:
 	.long	0x0101e	| lb_0222e
 	.long	0x01024	| lb_01c88
 	.long	0x0102a	| lb_01cea
+	.long	0x0105a	| immediate
 	.long	0x01090	| lb_0652e
 	.long	0x01098	| lb_10072
 	.long	0x010ae	| lb_064a0
@@ -161,6 +235,7 @@ rom_relocs:
 	.long	0x011f4	| #lb_06908
 	.long	0x01208	| #lb_068e8
 	.long	0x01228	| lb_01d82
+	.long	0x01244	| immediate
 	.long	0x0125e	| lb_0654a
 	.long	0x01264	| lb_02678
 	.long	0x0126a	| lb_01c88
@@ -269,6 +344,8 @@ rom_relocs:
 	.long	0x01c48	| lb_02678
 	.long	0x01c4e	| lb_063e4
 	.long	0x01c54	| lb_02678
+	.long	0x01c5a	| immediate
+	.long	0x01c70	| immediate
 	.long	0x01cbc	| lb_10060
 	.long	0x01d1a	| #lb_06a34
 	.long	0x01d5e	| #lb_06e34
@@ -372,7 +449,11 @@ rom_relocs:
 	.long	0x03254	| lb_10072
 	.long	0x0326a	| lb_10000
 	.long	0x032cc	| #lb_00ccc
+	.long	0x032ec	| immediate
+	.long	0x03316	| immediate
 	.long	0x03406	| #lb_00ccc
+	.long	0x03426	| immediate
+	.long	0x0344a	| immediate
 	.long	0x03534	| #lb_072ac
 	.long	0x0354c	| #lb_07294
 	.long	0x03584	| #lb_072a4
@@ -391,6 +472,10 @@ rom_relocs:
 	.long	0x037c6	| #lb_072a4
 	.long	0x03822	| #lb_072a4
 	.long	0x038a0	| #lb_03850
+	.long	0x039ce	| immediate
+	.long	0x039f2	| immediate
+	.long	0x039fa	| immediate
+	.long	0x03a02	| immediate
 	.long	0x03a5a	| lb_03a6a
 	.long	0x03a66	| lb_03a08
 	.long	0x03aa6	| #lb_02572
@@ -565,8 +650,12 @@ rom_relocs:
 	.long	0x05bc4	| lb_040d8
 	.long	0x05bcc	| lb_031d0
 	.long	0x05bd2	| lb_10072
+	.long	0x05bdc	| immediate
+	.long	0x05be4	| immediate
 	.long	0x05bee	| lb_02572
 	.long	0x05bf4	| lb_10072
+	.long	0x05bfe	| immediate
+	.long	0x05c06	| immediate
 	.long	0x05c10	| lb_02572
 	.long	0x05c16	| lb_10078
 	.long	0x05c22	| lb_052da
@@ -589,6 +678,8 @@ rom_relocs:
 	.long	0x05e10	| lb_031d0
 	.long	0x05e16	| lb_0565a
 	.long	0x05e1c	| lb_10072
+	.long	0x05e24	| immediate
+	.long	0x05e2c	| immediate
 	.long	0x05e36	| lb_02572
 	.long	0x05e3e	| lb_07b56
 	.long	0x05e44	| lb_02572
@@ -616,10 +707,276 @@ rom_relocs:
 	.long	0x06162	| lb_10070
 	.long	0x0617e	| lb_05468
 	.long	0x06196	| lb_04420
-	.long	0x07932	| lb_0765e
-	.long	0x07936	| lb_07736
-	.long	0x0793a	| lb_077c2
-	.long	0x0793e	| lb_07902
+	.long	0x061ae	| BIOS texts (operator menus)
+	.long	0x061b4	| BIOS texts (operator menus)
+	.long	0x061ba	| BIOS texts (operator menus)
+	.long	0x061c0	| BIOS texts (operator menus)
+	.long	0x061c6	| BIOS texts (operator menus)
+	.long	0x061cc	| BIOS texts (operator menus)
+	.long	0x061de	| BIOS texts (operator menus)
+	.long	0x061e4	| BIOS texts (operator menus)
+	.long	0x061f0	| BIOS texts (operator menus)
+	.long	0x061f6	| BIOS texts (operator menus)
+	.long	0x06202	| BIOS texts (operator menus)
+	.long	0x06208	| BIOS texts (operator menus)
+	.long	0x0621e	| BIOS texts (operator menus)
+	.long	0x06224	| BIOS texts (operator menus)
+	.long	0x06234	| BIOS texts (operator menus)
+	.long	0x0623a	| BIOS texts (operator menus)
+	.long	0x0624e	| BIOS texts (operator menus)
+	.long	0x06254	| BIOS texts (operator menus)
+	.long	0x0626a	| BIOS texts (operator menus)
+	.long	0x0628c	| BIOS texts (operator menus)
+	.long	0x062ac	| BIOS texts (operator menus)
+	.long	0x062d2	| BIOS texts (operator menus)
+	.long	0x062f4	| BIOS texts (operator menus)
+	.long	0x06316	| BIOS texts (operator menus)
+	.long	0x06338	| BIOS texts (operator menus)
+	.long	0x0635a	| BIOS texts (operator menus)
+	.long	0x06394	| BIOS texts (operator menus)
+	.long	0x063ac	| BIOS texts (operator menus)
+	.long	0x063c8	| BIOS texts (operator menus)
+	.long	0x063ce	| BIOS texts (operator menus)
+	.long	0x063e6	| BIOS texts (operator menus)
+	.long	0x06412	| BIOS texts (operator menus)
+	.long	0x06418	| BIOS texts (operator menus)
+	.long	0x0645a	| BIOS texts (operator menus)
+	.long	0x06460	| BIOS texts (operator menus)
+	.long	0x0647c	| BIOS texts (operator menus)
+	.long	0x0649c	| BIOS texts (operator menus)
+	.long	0x064a2	| BIOS texts (operator menus)
+	.long	0x064a8	| BIOS texts (operator menus)
+	.long	0x064c4	| BIOS texts (operator menus)
+	.long	0x064cc	| BIOS texts (operator menus)
+	.long	0x064dc	| BIOS texts (operator menus)
+	.long	0x064e2	| BIOS texts (operator menus)
+	.long	0x064fc	| BIOS texts (operator menus)
+	.long	0x06502	| BIOS texts (operator menus)
+	.long	0x06518	| BIOS texts (operator menus)
+	.long	0x0651e	| BIOS texts (operator menus)
+	.long	0x06530	| BIOS texts (operator menus)
+	.long	0x0654c	| BIOS texts (operator menus)
+	.long	0x0656c	| BIOS texts (operator menus)
+	.long	0x06578	| BIOS texts (operator menus)
+	.long	0x06584	| BIOS texts (operator menus)
+	.long	0x0659c	| BIOS texts (operator menus)
+	.long	0x065b4	| BIOS texts (operator menus)
+	.long	0x065cc	| BIOS texts (operator menus)
+	.long	0x065e4	| BIOS texts (operator menus)
+	.long	0x06604	| BIOS texts (operator menus)
+	.long	0x06622	| BIOS texts (operator menus)
+	.long	0x06648	| BIOS texts (operator menus)
+	.long	0x06662	| BIOS texts (operator menus)
+	.long	0x066a6	| BIOS texts (operator menus)
+	.long	0x066d0	| BIOS texts (operator menus)
+	.long	0x066fa	| BIOS texts (operator menus)
+	.long	0x0670c	| BIOS texts (operator menus)
+	.long	0x0671e	| BIOS texts (operator menus)
+	.long	0x06732	| BIOS texts (operator menus)
+	.long	0x06744	| BIOS texts (operator menus)
+	.long	0x0675a	| BIOS texts (operator menus)
+	.long	0x06776	| BIOS texts (operator menus)
+	.long	0x06794	| BIOS texts (operator menus)
+	.long	0x067b2	| BIOS texts (operator menus)
+	.long	0x067d0	| BIOS texts (operator menus)
+	.long	0x067ee	| BIOS texts (operator menus)
+	.long	0x0680e	| BIOS texts (operator menus)
+	.long	0x06822	| BIOS texts (operator menus)
+	.long	0x06834	| BIOS texts (operator menus)
+	.long	0x06848	| BIOS texts (operator menus)
+	.long	0x0685c	| BIOS texts (operator menus)
+	.long	0x06870	| BIOS texts (operator menus)
+	.long	0x06884	| BIOS texts (operator menus)
+	.long	0x06888	| BIOS texts (operator menus)
+	.long	0x0688c	| BIOS texts (operator menus)
+	.long	0x06890	| BIOS texts (operator menus)
+	.long	0x06894	| BIOS texts (operator menus)
+	.long	0x06898	| BIOS texts (operator menus)
+	.long	0x0689c	| BIOS texts (operator menus)
+	.long	0x068a0	| BIOS texts (operator menus)
+	.long	0x068a4	| BIOS texts (operator menus)
+	.long	0x068a8	| BIOS texts (operator menus)
+	.long	0x068ac	| BIOS texts (operator menus)
+	.long	0x068b0	| BIOS texts (operator menus)
+	.long	0x068b4	| BIOS texts (operator menus)
+	.long	0x068b8	| BIOS texts (operator menus)
+	.long	0x068bc	| BIOS texts (operator menus)
+	.long	0x068c0	| BIOS texts (operator menus)
+	.long	0x068c4	| BIOS texts (operator menus)
+	.long	0x068c8	| BIOS texts (operator menus)
+	.long	0x068cc	| BIOS texts (operator menus)
+	.long	0x068d0	| BIOS texts (operator menus)
+	.long	0x068d4	| BIOS texts (operator menus)
+	.long	0x068d8	| BIOS texts (operator menus)
+	.long	0x068dc	| BIOS texts (operator menus)
+	.long	0x068e0	| BIOS texts (operator menus)
+	.long	0x068e4	| BIOS texts (operator menus)
+	.long	0x06e56	| BIOS texts (operator menus)
+	.long	0x06e78	| BIOS texts (operator menus)
+	.long	0x06e9a	| BIOS texts (operator menus)
+	.long	0x06ebc	| BIOS texts (operator menus)
+	.long	0x06ed6	| BIOS texts (operator menus)
+	.long	0x06ef6	| BIOS texts (operator menus)
+	.long	0x06f16	| BIOS texts (operator menus)
+	.long	0x06f36	| BIOS texts (operator menus)
+	.long	0x06f56	| BIOS texts (operator menus)
+	.long	0x06f76	| BIOS texts (operator menus)
+	.long	0x06f96	| BIOS texts (operator menus)
+	.long	0x06fb6	| BIOS texts (operator menus)
+	.long	0x06fd6	| BIOS texts (operator menus)
+	.long	0x06ff6	| BIOS texts (operator menus)
+	.long	0x07016	| BIOS texts (operator menus)
+	.long	0x07036	| BIOS texts (operator menus)
+	.long	0x07056	| BIOS texts (operator menus)
+	.long	0x07076	| BIOS texts (operator menus)
+	.long	0x07096	| BIOS texts (operator menus)
+	.long	0x070b6	| BIOS texts (operator menus)
+	.long	0x070d6	| BIOS texts (operator menus)
+	.long	0x070e4	| BIOS texts (operator menus)
+	.long	0x070f2	| BIOS texts (operator menus)
+	.long	0x07100	| BIOS texts (operator menus)
+	.long	0x0710e	| BIOS texts (operator menus)
+	.long	0x0711c	| BIOS texts (operator menus)
+	.long	0x0712a	| BIOS texts (operator menus)
+	.long	0x07138	| BIOS texts (operator menus)
+	.long	0x07146	| BIOS texts (operator menus)
+	.long	0x07154	| BIOS texts (operator menus)
+	.long	0x07162	| BIOS texts (operator menus)
+	.long	0x07170	| BIOS texts (operator menus)
+	.long	0x0717e	| BIOS texts (operator menus)
+	.long	0x0718c	| BIOS texts (operator menus)
+	.long	0x0719a	| BIOS texts (operator menus)
+	.long	0x071a8	| BIOS texts (operator menus)
+	.long	0x071b6	| BIOS texts (operator menus)
+	.long	0x071c4	| BIOS texts (operator menus)
+	.long	0x071d2	| BIOS texts (operator menus)
+	.long	0x071e0	| BIOS texts (operator menus)
+	.long	0x071ee	| BIOS texts (operator menus)
+	.long	0x071fc	| BIOS texts (operator menus)
+	.long	0x0720a	| BIOS texts (operator menus)
+	.long	0x07218	| BIOS texts (operator menus)
+	.long	0x07226	| BIOS texts (operator menus)
+	.long	0x07234	| BIOS texts (operator menus)
+	.long	0x07242	| BIOS texts (operator menus)
+	.long	0x07250	| BIOS texts (operator menus)
+	.long	0x0725e	| BIOS texts (operator menus)
+	.long	0x0726c	| BIOS texts (operator menus)
+	.long	0x0727a	| BIOS texts (operator menus)
+	.long	0x07288	| BIOS texts (operator menus)
+	.long	0x074ae	| BIOS texts (operator menus)
+	.long	0x074d8	| BIOS texts (operator menus)
+	.long	0x074de	| BIOS texts (operator menus)
+	.long	0x07500	| BIOS texts (operator menus)
+	.long	0x07506	| BIOS texts (operator menus)
+	.long	0x07520	| BIOS texts (operator menus)
+	.long	0x07526	| BIOS texts (operator menus)
+	.long	0x07534	| BIOS texts (operator menus)
+	.long	0x0755e	| BIOS texts (operator menus)
+	.long	0x07564	| BIOS texts (operator menus)
+	.long	0x0756a	| BIOS texts (operator menus)
+	.long	0x07578	| BIOS texts (operator menus)
+	.long	0x0759e	| BIOS texts (operator menus)
+	.long	0x075a4	| BIOS texts (operator menus)
+	.long	0x075aa	| BIOS texts (operator menus)
+	.long	0x075b8	| BIOS texts (operator menus)
+	.long	0x075d2	| BIOS texts (operator menus)
+	.long	0x075ea	| BIOS texts (operator menus)
+	.long	0x07606	| BIOS texts (operator menus)
+	.long	0x07624	| BIOS texts (operator menus)
+	.long	0x07642	| BIOS texts (operator menus)
+	.long	0x0765e	| BIOS texts (operator menus)
+	.long	0x07662	| BIOS texts (operator menus)
+	.long	0x07666	| BIOS texts (operator menus)
+	.long	0x0766a	| BIOS texts (operator menus)
+	.long	0x0766e	| BIOS texts (operator menus)
+	.long	0x07672	| BIOS texts (operator menus)
+	.long	0x07676	| BIOS texts (operator menus)
+	.long	0x0767a	| BIOS texts (operator menus)
+	.long	0x07680	| BIOS texts (operator menus)
+	.long	0x076a2	| BIOS texts (operator menus)
+	.long	0x076c6	| BIOS texts (operator menus)
+	.long	0x076ec	| BIOS texts (operator menus)
+	.long	0x07712	| BIOS texts (operator menus)
+	.long	0x07736	| BIOS texts (operator menus)
+	.long	0x0773a	| BIOS texts (operator menus)
+	.long	0x0773e	| BIOS texts (operator menus)
+	.long	0x07742	| BIOS texts (operator menus)
+	.long	0x07746	| BIOS texts (operator menus)
+	.long	0x0774a	| BIOS texts (operator menus)
+	.long	0x0774e	| BIOS texts (operator menus)
+	.long	0x07752	| BIOS texts (operator menus)
+	.long	0x07758	| BIOS texts (operator menus)
+	.long	0x0777a	| BIOS texts (operator menus)
+	.long	0x0779e	| BIOS texts (operator menus)
+	.long	0x077c2	| BIOS texts (operator menus)
+	.long	0x077c6	| BIOS texts (operator menus)
+	.long	0x077ca	| BIOS texts (operator menus)
+	.long	0x077ce	| BIOS texts (operator menus)
+	.long	0x077d2	| BIOS texts (operator menus)
+	.long	0x077d6	| BIOS texts (operator menus)
+	.long	0x077da	| BIOS texts (operator menus)
+	.long	0x077de	| BIOS texts (operator menus)
+	.long	0x077e4	| BIOS texts (operator menus)
+	.long	0x077fc	| BIOS texts (operator menus)
+	.long	0x07818	| BIOS texts (operator menus)
+	.long	0x0783e	| BIOS texts (operator menus)
+	.long	0x07864	| BIOS texts (operator menus)
+	.long	0x0788c	| BIOS texts (operator menus)
+	.long	0x078b2	| BIOS texts (operator menus)
+	.long	0x078d8	| BIOS texts (operator menus)
+	.long	0x078ee	| BIOS texts (operator menus)
+	.long	0x07902	| BIOS texts (operator menus)
+	.long	0x07906	| BIOS texts (operator menus)
+	.long	0x0790a	| BIOS texts (operator menus)
+	.long	0x0790e	| BIOS texts (operator menus)
+	.long	0x07912	| BIOS texts (operator menus)
+	.long	0x07916	| BIOS texts (operator menus)
+	.long	0x0791a	| BIOS texts (operator menus)
+	.long	0x0791e	| BIOS texts (operator menus)
+	.long	0x07922	| BIOS texts (operator menus)
+	.long	0x07926	| BIOS texts (operator menus)
+	.long	0x0792a	| BIOS texts (operator menus)
+	.long	0x0792e	| BIOS texts (operator menus)
+	.long	0x07932	| BIOS texts (operator menus)
+	.long	0x07936	| BIOS texts (operator menus)
+	.long	0x0793a	| BIOS texts (operator menus)
+	.long	0x0793e	| BIOS texts (operator menus)
+	.long	0x07a02	| BIOS texts (operator menus)
+	.long	0x07a06	| BIOS texts (operator menus)
+	.long	0x07a0a	| BIOS texts (operator menus)
+	.long	0x07a0e	| BIOS texts (operator menus)
+	.long	0x07a12	| BIOS texts (operator menus)
+	.long	0x07a16	| BIOS texts (operator menus)
+	.long	0x07a1a	| BIOS texts (operator menus)
+	.long	0x07a1e	| BIOS texts (operator menus)
+	.long	0x07a22	| BIOS texts (operator menus)
+	.long	0x07a26	| BIOS texts (operator menus)
+	.long	0x07a2a	| BIOS texts (operator menus)
+	.long	0x07b2e	| BIOS texts (operator menus)
+	.long	0x07b58	| BIOS texts (operator menus)
+	.long	0x07b5e	| BIOS texts (operator menus)
+	.long	0x07b7e	| BIOS texts (operator menus)
+	.long	0x07b84	| BIOS texts (operator menus)
+	.long	0x07b8e	| BIOS texts (operator menus)
+	.long	0x07b94	| BIOS texts (operator menus)
+	.long	0x07b9e	| BIOS texts (operator menus)
+	.long	0x07ba4	| BIOS texts (operator menus)
+	.long	0x07bba	| BIOS texts (operator menus)
+	.long	0x07bc0	| BIOS texts (operator menus)
+	.long	0x07bd2	| BIOS texts (operator menus)
+	.long	0x07bd8	| BIOS texts (operator menus)
+	.long	0x07bee	| BIOS texts (operator menus)
+	.long	0x07bf4	| BIOS texts (operator menus)
+	.long	0x07c0c	| BIOS texts (operator menus)
+	.long	0x07c26	| BIOS texts (operator menus)
+	.long	0x07c2c	| BIOS texts (operator menus)
+	.long	0x07c42	| BIOS texts (operator menus)
+	.long	0x07c48	| BIOS texts (operator menus)
+	.long	0x07c52	| BIOS texts (operator menus)
+	.long	0x07c58	| BIOS texts (operator menus)
+	.long	0x07c62	| BIOS texts (operator menus)
+	.long	0x07c68	| BIOS texts (operator menus)
+	.long	0x07c80	| BIOS texts (operator menus)
 	.long	0x10002	| lb_100a8
 	.long	0x10008	| lb_10116
 	.long	0x1000e	| lb_1018e
@@ -633,6 +990,11 @@ rom_relocs:
 	.long	0x10044	| lb_28468
 	.long	0x1004a	| lb_1a798
 	.long	0x10056	| lb_1ace0
+	.long	0x10074	| cartridge header: names of the controls
+	.long	0x10078	| cartridge header: names of the controls
+	.long	0x1007c	| cartridge header: names of the controls
+	.long	0x10080	| cartridge header: checksum range
+	.long	0x10084	| cartridge header: checksum range
 	.long	0x100ce	| lb_100e0
 	.long	0x100d4	| lb_117b2
 	.long	0x100ee	| lb_00254
@@ -667,6 +1029,8 @@ rom_relocs:
 	.long	0x10746	| lb_158ac
 	.long	0x10786	| lb_26e14
 	.long	0x10794	| lb_28dea
+	.long	0x107ee	| immediate
+	.long	0x107f6	| immediate
 	.long	0x10824	| #lb_1d362
 	.long	0x10840	| lb_28eb2
 	.long	0x1084a	| lb_28db8
@@ -677,6 +1041,8 @@ rom_relocs:
 	.long	0x108e0	| lb_286ee
 	.long	0x108ea	| lb_28db8
 	.long	0x108fc	| lb_28db8
+	.long	0x1090c	| immediate
+	.long	0x10914	| immediate
 	.long	0x1091c	| lb_00118
 	.long	0x10922	| lb_283c2
 	.long	0x10934	| lb_2291e
@@ -702,6 +1068,16 @@ rom_relocs:
 	.long	0x10ab8	| lb_00118
 	.long	0x10b2a	| #lb_1eff6
 	.long	0x10b44	| lb_22df2
+	.long	0x10b56	| immediate
+	.long	0x10b5e	| immediate
+	.long	0x10b66	| immediate
+	.long	0x10b6e	| immediate
+	.long	0x10b76	| immediate
+	.long	0x10b82	| immediate
+	.long	0x10b8a	| immediate
+	.long	0x10b92	| immediate
+	.long	0x10b9a	| immediate
+	.long	0x10ba2	| immediate
 	.long	0x10bba	| lb_22eb2
 	.long	0x10bc0	| lb_286b0
 	.long	0x10be0	| lb_22eb2
@@ -862,6 +1238,7 @@ rom_relocs:
 	.long	0x11a28	| lb_16ec6
 	.long	0x11a58	| lb_28608
 	.long	0x11aca	| #lb_1d370
+	.long	0x11aea	| immediate
 	.long	0x11b04	| lb_001b4
 	.long	0x11b26	| #lb_00224
 	.long	0x11b32	| #lb_28fa0
@@ -937,8 +1314,13 @@ rom_relocs:
 	.long	0x127f8	| lb_25e7c
 	.long	0x12810	| lb_25df6
 	.long	0x12866	| lb_264aa
+	.long	0x12956	| immediate
 	.long	0x12992	| lb_13334
+	.long	0x1299c	| immediate
 	.long	0x129b8	| lb_18e6c
+	.long	0x129f2	| immediate
+	.long	0x12a04	| immediate
+	.long	0x12a16	| immediate
 	.long	0x12a80	| lb_158ac
 	.long	0x12b36	| lb_158ac
 	.long	0x12c76	| lb_12f44
@@ -963,16 +1345,26 @@ rom_relocs:
 	.long	0x1303e	| lb_11ac2
 	.long	0x13054	| lb_13068
 	.long	0x1307e	| #lb_12896
+	.long	0x130b4	| immediate
+	.long	0x130c2	| immediate
+	.long	0x130ce	| immediate
+	.long	0x13104	| immediate
+	.long	0x1313a	| immediate
+	.long	0x13188	| immediate
+	.long	0x131ca	| immediate
 	.long	0x13200	| lb_13334
 	.long	0x13208	| lb_132e0
 	.long	0x1328c	| lb_13334
 	.long	0x13294	| lb_132e0
 	.long	0x132d4	| lb_13334
 	.long	0x133fc	| lb_1d06a
+	.long	0x1341a	| immediate
 	.long	0x1342a	| #lb_1df18
 	.long	0x1343a	| lb_26b66
 	.long	0x13468	| lb_2ffb8
 	.long	0x13540	| lb_2be14
+	.long	0x13590	| immediate
+	.long	0x1359c	| immediate
 	.long	0x135aa	| lb_1a668
 	.long	0x13650	| lb_2ffb8
 	.long	0x13674	| #lb_1eb16
@@ -984,12 +1376,16 @@ rom_relocs:
 	.long	0x1386a	| #lb_1ef72
 	.long	0x13876	| lb_158ac
 	.long	0x138b6	| lb_12f44
+	.long	0x138d6	| immediate
+	.long	0x138e8	| immediate
 	.long	0x13910	| #lb_1ef5a
 	.long	0x1391c	| lb_158ac
 	.long	0x13924	| lb_12896
 	.long	0x13942	| lb_13966
 	.long	0x13976	| #lb_158ac
 	.long	0x13a18	| lb_186ac
+	.long	0x13a4a	| immediate
+	.long	0x13a5a	| immediate
 	.long	0x13a70	| #lb_1ef42
 	.long	0x13a80	| lb_12896
 	.long	0x13aec	| #lb_1eda2
@@ -998,8 +1394,12 @@ rom_relocs:
 	.long	0x13d64	| #lb_1f016
 	.long	0x13f02	| lb_1344c
 	.long	0x13f1c	| lb_2ffb8
+	.long	0x13f68	| immediate
+	.long	0x13f84	| immediate
 	.long	0x13f98	| lb_1a668
 	.long	0x14028	| lb_2be14
+	.long	0x14044	| immediate
+	.long	0x14062	| immediate
 	.long	0x1406e	| lb_1a668
 	.long	0x14116	| lb_2ffb8
 	.long	0x14206	| lb_1f1ce
@@ -1090,13 +1490,18 @@ rom_relocs:
 	.long	0x14c82	| lb_14c0c
 	.long	0x14cfe	| lb_1bb08
 	.long	0x14d08	| lb_1cc62
+	.long	0x14d44	| immediate
 	.long	0x14d64	| lb_150d0
 	.long	0x14d78	| lb_18e6c
 	.long	0x14dd4	| lb_18f46
 	.long	0x14fc8	| lb_15460
+	.long	0x15066	| immediate
 	.long	0x1507e	| lb_158ac
+	.long	0x1508e	| immediate
 	.long	0x1513c	| lb_264aa
 	.long	0x15152	| #lb_15460
+	.long	0x151c8	| immediate
+	.long	0x151e0	| immediate
 	.long	0x15272	| lb_15670
 	.long	0x15284	| lb_25e7c
 	.long	0x152c2	| lb_1bb08
@@ -1107,6 +1512,20 @@ rom_relocs:
 	.long	0x1542e	| lb_15884
 	.long	0x15440	| lb_25bae
 	.long	0x15450	| lb_14dec
+	.long	0x1551a	| immediate
+	.long	0x15528	| immediate
+	.long	0x15536	| immediate
+	.long	0x15544	| immediate
+	.long	0x1554e	| immediate
+	.long	0x1557a	| immediate
+	.long	0x15592	| immediate
+	.long	0x155ec	| immediate
+	.long	0x155f6	| immediate
+	.long	0x15604	| immediate
+	.long	0x1560e	| immediate
+	.long	0x1561e	| immediate
+	.long	0x15632	| immediate
+	.long	0x1563c	| immediate
 	.long	0x1577e	| lb_15fe6
 	.long	0x15878	| lb_15460
 	.long	0x1588c	| lb_158ac
@@ -1126,6 +1545,7 @@ rom_relocs:
 	.long	0x15a28	| #lb_22706
 	.long	0x15a3a	| lb_1599a
 	.long	0x15a4e	| lb_159d8
+	.long	0x15a9c	| immediate
 	.long	0x15aea	| lb_1bab2
 	.long	0x15af2	| lb_1cc62
 	.long	0x15b50	| lb_1b9cc
@@ -1147,6 +1567,30 @@ rom_relocs:
 	.long	0x165c8	| #lb_2398c
 	.long	0x165d8	| #lb_2398c
 	.long	0x1664a	| lb_158ac
+	.long	0x16658	| animations: pictures
+	.long	0x1665c	| animations: pictures
+	.long	0x16660	| animations: pictures
+	.long	0x16664	| animations: pictures
+	.long	0x16668	| animations: pictures
+	.long	0x1666c	| animations: pictures
+	.long	0x16670	| animations: pictures
+	.long	0x16674	| animations: pictures
+	.long	0x16678	| animations: pictures
+	.long	0x1667c	| animations: pictures
+	.long	0x16680	| animations: pictures
+	.long	0x16684	| animations: pictures
+	.long	0x1668c	| table
+	.long	0x16690	| table
+	.long	0x16694	| table
+	.long	0x16698	| table
+	.long	0x1669c	| table
+	.long	0x166a0	| table
+	.long	0x166a4	| table
+	.long	0x166a8	| table
+	.long	0x166ac	| table
+	.long	0x166b0	| table
+	.long	0x166b4	| table
+	.long	0x166b8	| table
 	.long	0x16a26	| #lb_286b0
 	.long	0x16a2c	| #lb_158ac
 	.long	0x16a86	| lb_001ba
@@ -1177,6 +1621,7 @@ rom_relocs:
 	.long	0x16e4e	| lb_25bae
 	.long	0x16e6a	| lb_18f46
 	.long	0x16ea6	| lb_00224
+	.long	0x16ee0	| immediate
 	.long	0x16eee	| #lb_239a0
 	.long	0x16f06	| lb_2ffb8
 	.long	0x16f16	| lb_2ff28
@@ -1185,6 +1630,8 @@ rom_relocs:
 	.long	0x16f3e	| lb_1a444
 	.long	0x16f82	| lb_2ffb8
 	.long	0x16f92	| lb_2ff40
+	.long	0x16ff2	| immediate
+	.long	0x16ffe	| immediate
 	.long	0x1700a	| lb_1a668
 	.long	0x17038	| lb_2ffb8
 	.long	0x17046	| #lb_19f04
@@ -1195,6 +1642,10 @@ rom_relocs:
 	.long	0x1735c	| #lb_23d4a
 	.long	0x17370	| lb_1730c
 	.long	0x173b2	| lb_13a98
+	.long	0x173c6	| immediate
+	.long	0x173ce	| immediate
+	.long	0x173de	| immediate
+	.long	0x173e6	| immediate
 	.long	0x173f4	| lb_172c2
 	.long	0x17450	| lb_1bb08
 	.long	0x1745a	| lb_1cc62
@@ -1241,6 +1692,7 @@ rom_relocs:
 	.long	0x1843e	| lb_26196
 	.long	0x18454	| #lb_158ac
 	.long	0x1845a	| #lb_1efb6
+	.long	0x184a6	| immediate
 	.long	0x184c0	| lb_18e6c
 	.long	0x184f8	| lb_18972
 	.long	0x18524	| lb_18f46
@@ -1301,7 +1753,9 @@ rom_relocs:
 	.long	0x1922a	| lb_194ba
 	.long	0x19234	| lb_199d6
 	.long	0x192f4	| lb_194ba
+	.long	0x19304	| immediate
 	.long	0x19312	| lb_158ac
+	.long	0x19324	| immediate
 	.long	0x19332	| lb_158ac
 	.long	0x19342	| lb_158ac
 	.long	0x19354	| lb_285b0
@@ -1313,6 +1767,20 @@ rom_relocs:
 	.long	0x194f2	| lb_1953e
 	.long	0x194fe	| lb_1973c
 	.long	0x19506	| lb_1953e
+	.long	0x19518	| immediate
+	.long	0x1952a	| immediate
+	.long	0x19534	| immediate
+	.long	0x19578	| immediate
+	.long	0x19588	| immediate
+	.long	0x19598	| immediate
+	.long	0x195a8	| immediate
+	.long	0x195b8	| immediate
+	.long	0x195c2	| immediate
+	.long	0x195d0	| immediate
+	.long	0x195de	| immediate
+	.long	0x195ec	| immediate
+	.long	0x195fa	| immediate
+	.long	0x19604	| immediate
 	.long	0x19618	| #lb_13a98
 	.long	0x19686	| lb_19692
 	.long	0x196be	| lb_19976
@@ -1328,18 +1796,22 @@ rom_relocs:
 	.long	0x1999e	| #lb_244d6
 	.long	0x19a54	| #lb_244f6
 	.long	0x19aae	| #lb_1f0ba
+	.long	0x19b46	| immediate
 	.long	0x19b58	| lb_19e42
 	.long	0x19b6c	| lb_18e6c
 	.long	0x19b78	| #lb_24500
 	.long	0x19b84	| lb_158ac
 	.long	0x19bd0	| lb_19a40
+	.long	0x19c58	| immediate
 	.long	0x19c96	| lb_13a98
 	.long	0x19cb8	| lb_13a98
 	.long	0x19cec	| lb_18f46
 	.long	0x19d08	| lb_1bb08
 	.long	0x19d12	| lb_1cc62
+	.long	0x19d2c	| immediate
 	.long	0x19d48	| lb_19e42
 	.long	0x19d7a	| lb_158ac
+	.long	0x19e04	| immediate
 	.long	0x19e28	| lb_158ac
 	.long	0x19edc	| lb_264aa
 	.long	0x1a006	| lb_28c7e
@@ -1352,6 +1824,7 @@ rom_relocs:
 	.long	0x1a03e	| lb_001dc
 	.long	0x1a162	| lb_001e0
 	.long	0x1a1e2	| lb_1a236
+	.long	0x1a25a	| immediate
 	.long	0x1a26a	| lb_28c7e
 	.long	0x1a270	| lb_12174
 	.long	0x1a276	| lb_16f6c
@@ -1365,6 +1838,7 @@ rom_relocs:
 	.long	0x1a2c8	| lb_001d8
 	.long	0x1a2ce	| lb_001dc
 	.long	0x1a420	| #lb_24514
+	.long	0x1a426	| immediate
 	.long	0x1a43e	| lb_26b10
 	.long	0x1a4de	| #lb_24994
 	.long	0x1a4ee	| lb_2ffb8
@@ -1382,6 +1856,8 @@ rom_relocs:
 	.long	0x1ab42	| lb_1ec28
 	.long	0x1abc0	| lb_1abd4
 	.long	0x1acf0	| lb_2ffb8
+	.long	0x1ad04	| immediate
+	.long	0x1ad24	| immediate
 	.long	0x1ae6e	| #lb_1ecea
 	.long	0x1b11c	| lb_2bc5c
 	.long	0x1b174	| #lb_1eff6
@@ -1434,6 +1910,7 @@ rom_relocs:
 	.long	0x1cf72	| lb_158ac
 	.long	0x1cf98	| lb_15bd0
 	.long	0x1cfb0	| lb_25bae
+	.long	0x1d074	| immediate
 	.long	0x1d07a	| #lb_24d10
 	.long	0x1d088	| #lb_24e1a
 	.long	0x1d0a8	| #lb_24c98
@@ -1446,6 +1923,1582 @@ rom_relocs:
 	.long	0x1d1be	| #lb_24cea
 	.long	0x1d1ce	| #lb_24d82
 	.long	0x1d238	| lb_1d242
+	.long	0x1d2bc	| immediate
+	.long	0x1d2ca	| immediate
+	.long	0x1d2d8	| immediate
+	.long	0x1d2e2	| immediate
+	.long	0x1d364	| demo inputs
+	.long	0x1d368	| demo inputs
+	.long	0x1d41a	| object scripts: animations
+	.long	0x1d428	| object scripts: animations
+	.long	0x1d434	| object scripts: animations
+	.long	0x1d44c	| object scripts: animations
+	.long	0x1d45a	| object scripts: animations
+	.long	0x1d466	| object scripts: animations
+	.long	0x1d47e	| object scripts: animations
+	.long	0x1d48c	| object scripts: animations
+	.long	0x1d498	| object scripts: animations
+	.long	0x1d4b0	| object scripts: animations
+	.long	0x1d4be	| object scripts: animations
+	.long	0x1d4ca	| object scripts: animations
+	.long	0x1d4e2	| object scripts: animations
+	.long	0x1d4f0	| object scripts: animations
+	.long	0x1d4fc	| object scripts: animations
+	.long	0x1d514	| object scripts: animations
+	.long	0x1d522	| object scripts: animations
+	.long	0x1d52e	| object scripts: animations
+	.long	0x1d546	| object scripts: animations
+	.long	0x1d554	| object scripts: animations
+	.long	0x1d560	| object scripts: animations
+	.long	0x1d578	| object scripts: animations
+	.long	0x1d586	| object scripts: animations
+	.long	0x1d592	| object scripts: animations
+	.long	0x1d5aa	| object scripts: animations
+	.long	0x1d5bc	| object scripts: animations
+	.long	0x1d5c8	| object scripts: animations
+	.long	0x1d5e0	| object scripts: animations
+	.long	0x1d5f2	| object scripts: animations
+	.long	0x1d5fe	| object scripts: animations
+	.long	0x1d616	| object scripts: animations
+	.long	0x1d628	| object scripts: animations
+	.long	0x1d634	| object scripts: animations
+	.long	0x1d64c	| object scripts: animations
+	.long	0x1d65a	| object scripts: animations
+	.long	0x1d666	| object scripts: animations
+	.long	0x1d67e	| object scripts: animations
+	.long	0x1d68c	| object scripts: animations
+	.long	0x1d698	| object scripts: animations
+	.long	0x1d6b0	| object scripts: animations
+	.long	0x1d6c2	| object scripts: animations
+	.long	0x1d6ce	| object scripts: animations
+	.long	0x1d6e6	| object scripts: animations
+	.long	0x1d6f8	| object scripts: animations
+	.long	0x1d704	| object scripts: animations
+	.long	0x1d71c	| object scripts: animations
+	.long	0x1d72e	| object scripts: animations
+	.long	0x1d73a	| object scripts: animations
+	.long	0x1d746	| object scripts: animations
+	.long	0x1d754	| object scripts: animations
+	.long	0x1d760	| object scripts: animations
+	.long	0x1d768	| object scripts: animations
+	.long	0x1d778	| object scripts: jumps
+	.long	0x1d77e	| object scripts: animations
+	.long	0x1d78c	| object scripts: animations
+	.long	0x1d79a	| object scripts: animations
+	.long	0x1d7a6	| object scripts: animations
+	.long	0x1d7ae	| object scripts: animations
+	.long	0x1d7be	| object scripts: jumps
+	.long	0x1d7c4	| object scripts: animations
+	.long	0x1d7de	| object scripts: animations
+	.long	0x1d7f4	| object scripts: animations
+	.long	0x1d80a	| object scripts: animations
+	.long	0x1d820	| object scripts: animations
+	.long	0x1d836	| object scripts: animations
+	.long	0x1d84c	| object scripts: animations
+	.long	0x1d868	| object scripts: animations
+	.long	0x1d876	| object scripts: animations
+	.long	0x1d88a	| object scripts: animations
+	.long	0x1d8a4	| object scripts: animations
+	.long	0x1d8c0	| object scripts: animations
+	.long	0x1d8d8	| object scripts: animations
+	.long	0x1d8f4	| object scripts: animations
+	.long	0x1d90c	| object scripts: animations
+	.long	0x1d928	| object scripts: animations
+	.long	0x1d940	| object scripts: animations
+	.long	0x1d95c	| object scripts: animations
+	.long	0x1d974	| object scripts: animations
+	.long	0x1d990	| object scripts: animations
+	.long	0x1d9a8	| object scripts: animations
+	.long	0x1d9c4	| object scripts: animations
+	.long	0x1d9e0	| object scripts: animations
+	.long	0x1d9fc	| object scripts: animations
+	.long	0x1da18	| object scripts: animations
+	.long	0x1da32	| object scripts: animations
+	.long	0x1da4a	| object scripts: animations
+	.long	0x1da62	| object scripts: animations
+	.long	0x1da7a	| object scripts: animations
+	.long	0x1da92	| object scripts: animations
+	.long	0x1daaa	| object scripts: animations
+	.long	0x1dac2	| object scripts: animations
+	.long	0x1dada	| object scripts: animations
+	.long	0x1daf2	| object scripts: animations
+	.long	0x1db0a	| object scripts: animations
+	.long	0x1db24	| object scripts: animations
+	.long	0x1db30	| object scripts: animations
+	.long	0x1db40	| object scripts: animations
+	.long	0x1db5a	| object scripts: animations
+	.long	0x1db60	| object scripts: animations
+	.long	0x1db78	| object scripts: animations
+	.long	0x1db86	| object scripts: animations
+	.long	0x1dba4	| object scripts: animations
+	.long	0x1dbbc	| object scripts: animations
+	.long	0x1dbd4	| object scripts: animations
+	.long	0x1dbec	| object scripts: animations
+	.long	0x1dc04	| object scripts: animations
+	.long	0x1dc1c	| object scripts: animations
+	.long	0x1dc34	| object scripts: animations
+	.long	0x1dc4c	| object scripts: animations
+	.long	0x1dc64	| object scripts: animations
+	.long	0x1dc7c	| object scripts: animations
+	.long	0x1dc94	| object scripts: animations
+	.long	0x1dcac	| object scripts: animations
+	.long	0x1dcc4	| object scripts: animations
+	.long	0x1dcdc	| object scripts: animations
+	.long	0x1dcf4	| object scripts: animations
+	.long	0x1dd0c	| object scripts: animations
+	.long	0x1dd24	| object scripts: animations
+	.long	0x1dd3c	| object scripts: animations
+	.long	0x1dd54	| object scripts: animations
+	.long	0x1dd6c	| object scripts: animations
+	.long	0x1dd84	| object scripts: animations
+	.long	0x1dd9c	| object scripts: animations
+	.long	0x1ddb4	| object scripts: animations
+	.long	0x1ddcc	| object scripts: animations
+	.long	0x1dde4	| object scripts: animations
+	.long	0x1ddfc	| object scripts: animations
+	.long	0x1de14	| object scripts: animations
+	.long	0x1de2c	| object scripts: animations
+	.long	0x1de44	| object scripts: animations
+	.long	0x1de5c	| object scripts: animations
+	.long	0x1de74	| object scripts: animations
+	.long	0x1de7e	| object scripts: animations
+	.long	0x1de8e	| object scripts: animations
+	.long	0x1deae	| object scripts: animations
+	.long	0x1deba	| object scripts: jumps
+	.long	0x1dec0	| races: object lists
+	.long	0x1dec4	| races: object lists
+	.long	0x1dec8	| races: object lists
+	.long	0x1decc	| races: object lists
+	.long	0x1ded0	| races: object lists
+	.long	0x1ded4	| races: object lists
+	.long	0x1ded8	| object scripts
+	.long	0x1dedc	| object scripts
+	.long	0x1dee0	| object scripts
+	.long	0x1dee4	| object scripts
+	.long	0x1dee8	| object scripts
+	.long	0x1deec	| object scripts
+	.long	0x1def0	| object scripts
+	.long	0x1def4	| object scripts
+	.long	0x1def8	| object scripts
+	.long	0x1defc	| object scripts
+	.long	0x1df00	| object scripts
+	.long	0x1df04	| object scripts
+	.long	0x1df08	| object scripts
+	.long	0x1df0c	| object scripts
+	.long	0x1df10	| object scripts
+	.long	0x1df14	| object scripts
+	.long	0x1df28	| race object lists: scripts
+	.long	0x1df2e	| race object lists: scripts
+	.long	0x1df34	| race object lists: scripts
+	.long	0x1df3a	| race object lists: scripts
+	.long	0x1df40	| race object lists: scripts
+	.long	0x1df46	| race object lists: scripts
+	.long	0x1df4c	| race object lists: scripts
+	.long	0x1df52	| race object lists: scripts
+	.long	0x1df58	| race object lists: scripts
+	.long	0x1df5e	| race object lists: scripts
+	.long	0x1df64	| race object lists: scripts
+	.long	0x1df6a	| race object lists: scripts
+	.long	0x1df70	| race object lists: scripts
+	.long	0x1df7c	| race object lists: scripts
+	.long	0x1df82	| race object lists: scripts
+	.long	0x1df88	| race object lists: scripts
+	.long	0x1df8e	| race object lists: scripts
+	.long	0x1df94	| race object lists: scripts
+	.long	0x1df9a	| race object lists: scripts
+	.long	0x1dfa0	| race object lists: scripts
+	.long	0x1dfa6	| race object lists: scripts
+	.long	0x1dfac	| race object lists: scripts
+	.long	0x1dfb8	| race object lists: scripts
+	.long	0x1dfbe	| race object lists: scripts
+	.long	0x1dfc4	| race object lists: scripts
+	.long	0x1dfca	| race object lists: scripts
+	.long	0x1dfd6	| race object lists: scripts
+	.long	0x1dfdc	| race object lists: scripts
+	.long	0x1dfe2	| race object lists: scripts
+	.long	0x1dfe8	| race object lists: scripts
+	.long	0x1dfee	| race object lists: scripts
+	.long	0x1dff4	| race object lists: scripts
+	.long	0x1dffa	| race object lists: scripts
+	.long	0x1e000	| race object lists: scripts
+	.long	0x1e006	| race object lists: scripts
+	.long	0x1e012	| race object lists: scripts
+	.long	0x1e018	| race object lists: scripts
+	.long	0x1e024	| race object lists: scripts
+	.long	0x1e02a	| race object lists: scripts
+	.long	0x1e030	| race object lists: scripts
+	.long	0x1e036	| race object lists: scripts
+	.long	0x1e03c	| race object lists: scripts
+	.long	0x1e048	| race object lists: scripts
+	.long	0x1e04e	| race object lists: scripts
+	.long	0x1e054	| race object lists: scripts
+	.long	0x1e05a	| race object lists: scripts
+	.long	0x1e060	| race object lists: scripts
+	.long	0x1e066	| race object lists: scripts
+	.long	0x1e06c	| race object lists: scripts
+	.long	0x1e072	| race object lists: scripts
+	.long	0x1e078	| race object lists: scripts
+	.long	0x1e07e	| race object lists: scripts
+	.long	0x1e084	| race object lists: scripts
+	.long	0x1e08a	| race object lists: scripts
+	.long	0x1e090	| race object lists: scripts
+	.long	0x1e096	| race object lists: scripts
+	.long	0x1e09c	| race object lists: scripts
+	.long	0x1e0a2	| race object lists: scripts
+	.long	0x1e0a8	| race object lists: scripts
+	.long	0x1e0ae	| race object lists: scripts
+	.long	0x1e0b4	| race object lists: scripts
+	.long	0x1e0ba	| race object lists: scripts
+	.long	0x1e0c0	| race object lists: scripts
+	.long	0x1e0c6	| race object lists: scripts
+	.long	0x1e0cc	| race object lists: scripts
+	.long	0x1ea2a	| palettes
+	.long	0x1ea2e	| palettes
+	.long	0x1ea32	| palettes
+	.long	0x1ea36	| palettes
+	.long	0x1ea3a	| palettes
+	.long	0x1ea3e	| palettes
+	.long	0x1ea42	| palettes
+	.long	0x1ea46	| palettes
+	.long	0x1ea4a	| palettes
+	.long	0x1ea4e	| palettes
+	.long	0x1ea52	| palettes
+	.long	0x1ea56	| palettes
+	.long	0x1ea5a	| palettes
+	.long	0x1ea5e	| palettes
+	.long	0x1ea62	| palettes
+	.long	0x1ea66	| palettes
+	.long	0x1ea6a	| palettes
+	.long	0x1ea6e	| palettes
+	.long	0x1ea72	| palettes
+	.long	0x1ea76	| palettes
+	.long	0x1ea7a	| palettes
+	.long	0x1ea7e	| palettes
+	.long	0x1ea82	| palettes
+	.long	0x1ea86	| palettes
+	.long	0x1ea8a	| palettes
+	.long	0x1ea8e	| palettes
+	.long	0x1ea92	| palettes
+	.long	0x1ea96	| palettes
+	.long	0x1ea9a	| palettes
+	.long	0x1ea9e	| palettes
+	.long	0x1eaa2	| palettes
+	.long	0x1eaa6	| palettes
+	.long	0x1eaaa	| palettes
+	.long	0x1eaae	| palettes
+	.long	0x1eab2	| palettes
+	.long	0x1eab6	| palettes
+	.long	0x1eb16	| races
+	.long	0x1eb1a	| races
+	.long	0x1eb1e	| races
+	.long	0x1eb22	| races
+	.long	0x1eb26	| races
+	.long	0x1eb2a	| races
+	.long	0x1eef0	| texts
+	.long	0x1eef4	| texts
+	.long	0x1ef1a	| races
+	.long	0x1ef1e	| races
+	.long	0x1ef22	| races
+	.long	0x1ef26	| races
+	.long	0x1ef2a	| races
+	.long	0x1ef2e	| races
+	.long	0x1f15e	| race names
+	.long	0x1f162	| race names
+	.long	0x1f166	| race names
+	.long	0x1f16a	| race names
+	.long	0x1f16e	| race names
+	.long	0x1f172	| race names
+	.long	0x1f176	| race names
+	.long	0x1f17a	| race names
+	.long	0x1f17e	| race names
+	.long	0x1f182	| race names
+	.long	0x1f186	| race names
+	.long	0x1f18a	| race names
+	.long	0x1f1b4	| table
+	.long	0x1f1b8	| table
+	.long	0x1f1bc	| table
+	.long	0x1f1c0	| table
+	.long	0x1f1c4	| table
+	.long	0x20ae4	| palettes
+	.long	0x20ae8	| palettes
+	.long	0x20aec	| palettes
+	.long	0x20af0	| palettes
+	.long	0x20af4	| palettes
+	.long	0x20af8	| palettes
+	.long	0x20afc	| palettes
+	.long	0x20b00	| palettes
+	.long	0x20b04	| palettes
+	.long	0x20b08	| palettes
+	.long	0x20b0c	| palettes
+	.long	0x20b10	| palettes
+	.long	0x20b14	| palettes
+	.long	0x20b18	| palettes
+	.long	0x20b1c	| palettes
+	.long	0x20b20	| palettes
+	.long	0x20b24	| palettes
+	.long	0x20b28	| palettes
+	.long	0x20b2c	| palettes
+	.long	0x20b30	| palettes
+	.long	0x20c18	| animations
+	.long	0x20c1c	| animations
+	.long	0x20c20	| animations
+	.long	0x20c24	| animations
+	.long	0x20c28	| animations
+	.long	0x20c2c	| animations
+	.long	0x20c30	| animations
+	.long	0x20c34	| animations
+	.long	0x20c38	| animations
+	.long	0x20c3c	| animations
+	.long	0x20c40	| animations
+	.long	0x20c48	| animations
+	.long	0x20c4c	| animations
+	.long	0x20c50	| animations
+	.long	0x20c54	| animations
+	.long	0x20c58	| animations
+	.long	0x20c5c	| animations
+	.long	0x20c60	| animations
+	.long	0x20c64	| animations
+	.long	0x20c6c	| animations
+	.long	0x20c70	| animations
+	.long	0x20c74	| animations
+	.long	0x20c78	| animations
+	.long	0x20c7c	| animations
+	.long	0x20c80	| animations
+	.long	0x20c84	| animations
+	.long	0x20c88	| animations
+	.long	0x20c90	| animations
+	.long	0x20c94	| animations
+	.long	0x20c98	| animations
+	.long	0x20c9c	| animations
+	.long	0x20ca0	| animations
+	.long	0x20ca4	| animations
+	.long	0x20ca8	| animations
+	.long	0x20cac	| animations
+	.long	0x20cb4	| animations
+	.long	0x20cb8	| animations
+	.long	0x20cbc	| animations
+	.long	0x20cc0	| animations
+	.long	0x20cc4	| animations
+	.long	0x20cc8	| animations
+	.long	0x20ccc	| animations
+	.long	0x20cd0	| animations
+	.long	0x20cd8	| animations
+	.long	0x20cdc	| animations
+	.long	0x20ce0	| animations
+	.long	0x20ce4	| animations
+	.long	0x20ce8	| animations
+	.long	0x20cec	| animations
+	.long	0x20cf0	| animations
+	.long	0x20cf4	| animations
+	.long	0x20cf8	| animations
+	.long	0x20cfc	| animations
+	.long	0x20d00	| animations
+	.long	0x20d04	| animations
+	.long	0x20d08	| animations
+	.long	0x20d0c	| animations
+	.long	0x20d10	| animations
+	.long	0x20d14	| animations
+	.long	0x20d18	| animations
+	.long	0x20d1c	| animations
+	.long	0x20d20	| animations
+	.long	0x20d24	| animations
+	.long	0x20d28	| animations
+	.long	0x20d2c	| animations
+	.long	0x20d30	| animations
+	.long	0x20d34	| animations
+	.long	0x20d38	| animations
+	.long	0x20d3c	| animations
+	.long	0x20d40	| animations
+	.long	0x20d44	| animations
+	.long	0x20d48	| animations
+	.long	0x20d4c	| animations
+	.long	0x20d50	| animations
+	.long	0x20d54	| animations
+	.long	0x20d58	| animations
+	.long	0x20d5c	| animations
+	.long	0x20d64	| animations
+	.long	0x20d6c	| animations
+	.long	0x20d70	| animations
+	.long	0x20d74	| animations
+	.long	0x20d78	| animations
+	.long	0x20d7c	| animations
+	.long	0x20d80	| animations
+	.long	0x20d84	| animations
+	.long	0x20d88	| animations
+	.long	0x20d8c	| animations
+	.long	0x20d90	| animations
+	.long	0x20d94	| animations
+	.long	0x20d98	| animations
+	.long	0x20d9c	| animations
+	.long	0x20da0	| animations
+	.long	0x20da4	| animations
+	.long	0x20da8	| animations
+	.long	0x20dac	| animations
+	.long	0x20db0	| animations
+	.long	0x20db4	| animations
+	.long	0x20db8	| animations
+	.long	0x20dbc	| animations
+	.long	0x20dc0	| animations
+	.long	0x20dc4	| animations
+	.long	0x20dc8	| animations
+	.long	0x20dcc	| animations
+	.long	0x20dd0	| animations
+	.long	0x20dd8	| animations
+	.long	0x20ddc	| animations
+	.long	0x20de0	| animations
+	.long	0x20de4	| animations
+	.long	0x20dec	| animations
+	.long	0x20df0	| animations
+	.long	0x20df4	| animations
+	.long	0x20df8	| animations
+	.long	0x20e00	| animations
+	.long	0x20e04	| animations
+	.long	0x20e08	| animations
+	.long	0x20e0c	| animations
+	.long	0x20e14	| animations
+	.long	0x20e18	| animations
+	.long	0x20e1c	| animations
+	.long	0x20e20	| animations
+	.long	0x20e28	| animations
+	.long	0x20e2c	| animations
+	.long	0x20e30	| animations
+	.long	0x20e34	| animations
+	.long	0x20e38	| animations
+	.long	0x20e3c	| animations
+	.long	0x20e40	| animations
+	.long	0x20e44	| animations
+	.long	0x20e48	| animations
+	.long	0x20e4c	| animations
+	.long	0x20e50	| animations
+	.long	0x20e54	| animations
+	.long	0x20e58	| animations
+	.long	0x20e5c	| animations
+	.long	0x20e60	| animations
+	.long	0x20e64	| animations
+	.long	0x20e68	| animations
+	.long	0x20e6c	| animations
+	.long	0x20e70	| animations
+	.long	0x20e74	| animations
+	.long	0x20e78	| animations
+	.long	0x20e7c	| animations
+	.long	0x20e80	| animations
+	.long	0x20e84	| animations
+	.long	0x20e88	| animations
+	.long	0x20e8c	| animations
+	.long	0x20e90	| animations
+	.long	0x20e94	| animations
+	.long	0x20e98	| animations
+	.long	0x20e9c	| animations
+	.long	0x20ea4	| animations
+	.long	0x20ea8	| animations
+	.long	0x20eac	| animations
+	.long	0x20eb0	| animations
+	.long	0x20eb4	| animations
+	.long	0x20eb8	| animations
+	.long	0x20ebc	| animations
+	.long	0x20ec4	| animations
+	.long	0x20ec8	| animations
+	.long	0x20ecc	| animations
+	.long	0x20ed0	| animations
+	.long	0x20ed4	| animations
+	.long	0x20ed8	| animations
+	.long	0x20edc	| animations
+	.long	0x20ee4	| animations
+	.long	0x20ee8	| animations
+	.long	0x20eec	| animations
+	.long	0x20ef0	| animations
+	.long	0x20ef4	| animations
+	.long	0x20ef8	| animations
+	.long	0x20efc	| animations
+	.long	0x20f00	| animations
+	.long	0x20f04	| animations
+	.long	0x20f08	| animations
+	.long	0x20f0c	| animations
+	.long	0x20f10	| animations
+	.long	0x20f14	| animations
+	.long	0x20f18	| animations
+	.long	0x20f1c	| animations
+	.long	0x20f24	| animations
+	.long	0x20f28	| animations
+	.long	0x20f2c	| animations
+	.long	0x20f30	| animations
+	.long	0x20f34	| animations
+	.long	0x20f38	| animations
+	.long	0x20f3c	| animations
+	.long	0x20f40	| animations
+	.long	0x20f44	| animations
+	.long	0x20f48	| animations
+	.long	0x20f4c	| animations
+	.long	0x20f50	| animations
+	.long	0x20f54	| animations
+	.long	0x20f58	| animations
+	.long	0x20f5c	| animations
+	.long	0x20faa	| animations
+	.long	0x20fae	| animations
+	.long	0x20fb6	| animations
+	.long	0x20fba	| animations
+	.long	0x20fbe	| animations
+	.long	0x20fc2	| animations
+	.long	0x20fc6	| animations
+	.long	0x20fca	| animations
+	.long	0x20fd2	| animations
+	.long	0x20fd6	| animations
+	.long	0x20fde	| animations
+	.long	0x20fe2	| animations
+	.long	0x20fe6	| animations
+	.long	0x20fea	| animations
+	.long	0x20fee	| animations
+	.long	0x20ff2	| animations
+	.long	0x20ff6	| animations
+	.long	0x20ffa	| animations
+	.long	0x20ffe	| animations
+	.long	0x21002	| animations
+	.long	0x21006	| animations
+	.long	0x2100a	| animations
+	.long	0x2100e	| animations
+	.long	0x21012	| animations
+	.long	0x21016	| animations
+	.long	0x2101a	| animations
+	.long	0x2101e	| animations
+	.long	0x21022	| animations
+	.long	0x21026	| animations
+	.long	0x2102a	| animations
+	.long	0x2102e	| animations
+	.long	0x21032	| animations
+	.long	0x21036	| animations
+	.long	0x2103a	| animations
+	.long	0x2103e	| animations
+	.long	0x21042	| animations
+	.long	0x21046	| animations
+	.long	0x2104a	| animations
+	.long	0x2104e	| animations
+	.long	0x21052	| animations
+	.long	0x21056	| animations
+	.long	0x2105a	| animations
+	.long	0x21062	| animations
+	.long	0x21066	| animations
+	.long	0x2106a	| animations
+	.long	0x2106e	| animations
+	.long	0x21072	| animations
+	.long	0x21076	| animations
+	.long	0x2107a	| animations
+	.long	0x2108a	| animations: pictures
+	.long	0x21096	| animations: pictures
+	.long	0x210a2	| animations: pictures
+	.long	0x210ae	| animations: pictures
+	.long	0x210ba	| animations: pictures
+	.long	0x210c6	| animations: pictures
+	.long	0x210ca	| animations
+	.long	0x210ce	| animations
+	.long	0x210d2	| animations
+	.long	0x210d6	| animations
+	.long	0x210da	| animations
+	.long	0x210de	| animations
+	.long	0x210e2	| animations
+	.long	0x210e6	| animations
+	.long	0x210ea	| animations
+	.long	0x210ee	| animations
+	.long	0x210f2	| animations
+	.long	0x210f6	| animations
+	.long	0x210fa	| animations
+	.long	0x210fe	| animations
+	.long	0x21102	| animations
+	.long	0x21106	| animations
+	.long	0x2110a	| animations
+	.long	0x2110e	| animations
+	.long	0x21112	| animations
+	.long	0x21116	| animations
+	.long	0x2111e	| animations
+	.long	0x2112e	| animations: pictures
+	.long	0x2113a	| animations: pictures
+	.long	0x21146	| animations: pictures
+	.long	0x21152	| animations: pictures
+	.long	0x21156	| animations
+	.long	0x2115a	| animations: second picture
+	.long	0x2115e	| animations
+	.long	0x21162	| animations: second picture
+	.long	0x21166	| animations
+	.long	0x2116a	| animations: second picture
+	.long	0x2116e	| animations
+	.long	0x21172	| animations: second picture
+	.long	0x21176	| animations
+	.long	0x2117a	| animations: second picture
+	.long	0x2117e	| animations
+	.long	0x21182	| animations: second picture
+	.long	0x21186	| animations
+	.long	0x2118a	| animations: second picture
+	.long	0x21192	| animations
+	.long	0x21196	| animations: second picture
+	.long	0x2119a	| animations
+	.long	0x2119e	| animations: second picture
+	.long	0x211a2	| animations
+	.long	0x211a6	| animations: second picture
+	.long	0x211aa	| animations
+	.long	0x211ae	| animations: second picture
+	.long	0x211b2	| animations
+	.long	0x211b6	| animations: second picture
+	.long	0x211ba	| animations
+	.long	0x211be	| animations: second picture
+	.long	0x211c2	| animations
+	.long	0x211c6	| animations: second picture
+	.long	0x211d6	| animations: pictures
+	.long	0x211e2	| animations: pictures
+	.long	0x211ee	| animations: pictures
+	.long	0x211fa	| animations: pictures
+	.long	0x211fe	| animations
+	.long	0x21202	| animations
+	.long	0x21206	| animations
+	.long	0x2120a	| animations
+	.long	0x2120e	| animations
+	.long	0x21212	| animations
+	.long	0x21216	| animations
+	.long	0x2121e	| animations
+	.long	0x21222	| animations
+	.long	0x21226	| animations
+	.long	0x2122a	| animations
+	.long	0x2122e	| animations
+	.long	0x21232	| animations
+	.long	0x21236	| animations
+	.long	0x21246	| animations: pictures
+	.long	0x21252	| animations: pictures
+	.long	0x2125e	| animations: pictures
+	.long	0x2126a	| animations: pictures
+	.long	0x2126e	| animations
+	.long	0x21272	| animations
+	.long	0x21276	| animations
+	.long	0x2127a	| animations
+	.long	0x2128a	| animations: pictures
+	.long	0x21296	| animations: pictures
+	.long	0x212a2	| animations: pictures
+	.long	0x212ae	| animations: pictures
+	.long	0x212b2	| animations
+	.long	0x212b6	| animations
+	.long	0x212ba	| animations
+	.long	0x212be	| animations
+	.long	0x212c2	| animations
+	.long	0x212c6	| animations
+	.long	0x212d6	| animations: pictures
+	.long	0x212e2	| animations: pictures
+	.long	0x212ee	| animations: pictures
+	.long	0x212fa	| animations: pictures
+	.long	0x212fe	| animations
+	.long	0x21302	| animations
+	.long	0x21306	| animations
+	.long	0x2130a	| animations
+	.long	0x2131a	| animations: pictures
+	.long	0x21326	| animations: pictures
+	.long	0x21332	| animations: pictures
+	.long	0x2133e	| animations: pictures
+	.long	0x21342	| animations
+	.long	0x21346	| animations
+	.long	0x2134a	| animations
+	.long	0x2134e	| animations
+	.long	0x21352	| animations
+	.long	0x21356	| animations
+	.long	0x2135a	| animations
+	.long	0x2135e	| animations
+	.long	0x21362	| animations
+	.long	0x21366	| animations
+	.long	0x2136a	| animations
+	.long	0x2136e	| animations
+	.long	0x21372	| animations
+	.long	0x21382	| animations: pictures
+	.long	0x2138e	| animations: pictures
+	.long	0x2139a	| animations: pictures
+	.long	0x213a6	| animations: pictures
+	.long	0x213b2	| animations: pictures
+	.long	0x213be	| animations: pictures
+	.long	0x213ca	| animations: pictures
+	.long	0x213d6	| animations: pictures
+	.long	0x213e2	| animations: pictures
+	.long	0x213ee	| animations: pictures
+	.long	0x213fa	| animations: pictures
+	.long	0x21406	| animations: pictures
+	.long	0x21412	| animations: pictures
+	.long	0x2141e	| animations: pictures
+	.long	0x2142a	| animations: pictures
+	.long	0x21436	| animations: pictures
+	.long	0x21442	| animations: pictures
+	.long	0x2144e	| animations: pictures
+	.long	0x2145a	| animations: pictures
+	.long	0x21466	| animations: pictures
+	.long	0x21472	| animations: pictures
+	.long	0x2147e	| animations: pictures
+	.long	0x2148a	| animations: pictures
+	.long	0x21496	| animations: pictures
+	.long	0x214a2	| animations: pictures
+	.long	0x214ae	| animations: pictures
+	.long	0x214ba	| animations: pictures
+	.long	0x214c6	| animations: pictures
+	.long	0x214d2	| animations: pictures
+	.long	0x214de	| animations: pictures
+	.long	0x214ea	| animations: pictures
+	.long	0x214f6	| animations: pictures
+	.long	0x21502	| animations: pictures
+	.long	0x2150e	| animations: pictures
+	.long	0x2151a	| animations: pictures
+	.long	0x21526	| animations: pictures
+	.long	0x21532	| animations: pictures
+	.long	0x2153e	| animations: pictures
+	.long	0x2154a	| animations: pictures
+	.long	0x21556	| animations: pictures
+	.long	0x21562	| animations: pictures
+	.long	0x2156e	| animations: pictures
+	.long	0x2157a	| animations: pictures
+	.long	0x21586	| animations: pictures
+	.long	0x21592	| animations: pictures
+	.long	0x2159e	| animations: pictures
+	.long	0x215aa	| animations: pictures
+	.long	0x215b6	| animations: pictures
+	.long	0x215c2	| animations: pictures
+	.long	0x215ce	| animations: pictures
+	.long	0x215da	| animations: pictures
+	.long	0x215e6	| animations: pictures
+	.long	0x215f2	| animations: pictures
+	.long	0x215f6	| animations
+	.long	0x215fa	| animations
+	.long	0x215fe	| animations
+	.long	0x21602	| animations
+	.long	0x21606	| animations
+	.long	0x2160a	| animations
+	.long	0x2160e	| animations
+	.long	0x21612	| animations
+	.long	0x21616	| animations
+	.long	0x2161a	| animations
+	.long	0x2161e	| animations
+	.long	0x21622	| animations
+	.long	0x21626	| animations
+	.long	0x2162a	| animations
+	.long	0x2162e	| animations
+	.long	0x21632	| animations
+	.long	0x21636	| animations
+	.long	0x2163a	| animations
+	.long	0x2163e	| animations
+	.long	0x21642	| animations
+	.long	0x21646	| animations
+	.long	0x2164a	| animations
+	.long	0x2164e	| animations
+	.long	0x21652	| animations
+	.long	0x21656	| animations
+	.long	0x2165a	| animations
+	.long	0x2165e	| animations
+	.long	0x21662	| animations
+	.long	0x21666	| animations
+	.long	0x2166a	| animations
+	.long	0x2166e	| animations
+	.long	0x21672	| animations
+	.long	0x21676	| animations
+	.long	0x2167a	| animations
+	.long	0x2167e	| animations
+	.long	0x21682	| animations
+	.long	0x21686	| animations
+	.long	0x2168a	| animations
+	.long	0x2168e	| animations
+	.long	0x21692	| animations
+	.long	0x21696	| animations
+	.long	0x2169a	| animations
+	.long	0x2169e	| animations
+	.long	0x216a2	| animations
+	.long	0x216a6	| animations
+	.long	0x216aa	| animations
+	.long	0x216ae	| animations
+	.long	0x216b2	| animations
+	.long	0x216b6	| animations
+	.long	0x216ba	| animations
+	.long	0x216be	| animations
+	.long	0x216c2	| animations
+	.long	0x216c6	| animations
+	.long	0x216ca	| animations
+	.long	0x216ce	| animations
+	.long	0x216d2	| animations
+	.long	0x216d6	| animations
+	.long	0x216da	| animations
+	.long	0x216de	| animations
+	.long	0x216e2	| animations
+	.long	0x216e6	| animations
+	.long	0x216ea	| animations
+	.long	0x216ee	| animations
+	.long	0x216f2	| animations
+	.long	0x216f6	| animations
+	.long	0x216fa	| animations
+	.long	0x216fe	| animations
+	.long	0x21702	| animations
+	.long	0x21706	| animations
+	.long	0x2170a	| animations
+	.long	0x2170e	| animations
+	.long	0x21712	| animations
+	.long	0x21716	| animations
+	.long	0x2171a	| animations
+	.long	0x2171e	| animations
+	.long	0x21722	| animations
+	.long	0x21726	| animations
+	.long	0x2172a	| animations
+	.long	0x2172e	| animations
+	.long	0x21732	| animations
+	.long	0x21736	| animations
+	.long	0x2173a	| animations
+	.long	0x2173e	| animations
+	.long	0x21742	| animations
+	.long	0x21746	| animations
+	.long	0x2174a	| animations
+	.long	0x2174e	| animations
+	.long	0x21752	| animations
+	.long	0x21756	| animations
+	.long	0x2175a	| animations
+	.long	0x2175e	| animations
+	.long	0x21762	| animations
+	.long	0x21766	| animations
+	.long	0x2176a	| animations
+	.long	0x2176e	| animations
+	.long	0x21772	| animations
+	.long	0x21776	| animations
+	.long	0x2177a	| animations
+	.long	0x2177e	| animations
+	.long	0x2178e	| animations: pictures
+	.long	0x2179a	| animations: pictures
+	.long	0x217a6	| animations: pictures
+	.long	0x217b2	| animations: pictures
+	.long	0x217be	| animations: pictures
+	.long	0x217ca	| animations: pictures
+	.long	0x217d6	| animations: pictures
+	.long	0x217e2	| animations: pictures
+	.long	0x217ee	| animations: pictures
+	.long	0x217fa	| animations: pictures
+	.long	0x21806	| animations: pictures
+	.long	0x21812	| animations: pictures
+	.long	0x2181e	| animations: pictures
+	.long	0x2182a	| animations: pictures
+	.long	0x21836	| animations: pictures
+	.long	0x21842	| animations: pictures
+	.long	0x2184e	| animations: pictures
+	.long	0x2185a	| animations: pictures
+	.long	0x21866	| animations: pictures
+	.long	0x21872	| animations: pictures
+	.long	0x2187e	| animations: pictures
+	.long	0x2188a	| animations: pictures
+	.long	0x21896	| animations: pictures
+	.long	0x218a2	| animations: pictures
+	.long	0x218ae	| animations: pictures
+	.long	0x218ba	| animations: pictures
+	.long	0x218c6	| animations: pictures
+	.long	0x218d2	| animations: pictures
+	.long	0x218de	| animations: pictures
+	.long	0x218ea	| animations: pictures
+	.long	0x218f6	| animations: pictures
+	.long	0x21902	| animations: pictures
+	.long	0x2190e	| animations: pictures
+	.long	0x2191a	| animations: pictures
+	.long	0x21926	| animations: pictures
+	.long	0x21932	| animations: pictures
+	.long	0x2193e	| animations: pictures
+	.long	0x2194a	| animations: pictures
+	.long	0x2194e	| animations
+	.long	0x2195e	| animations: pictures
+	.long	0x2196a	| animations: pictures
+	.long	0x21976	| animations: pictures
+	.long	0x2197a	| animations
+	.long	0x2197e	| animations
+	.long	0x21982	| animations
+	.long	0x21986	| animations
+	.long	0x21996	| animations: pictures
+	.long	0x219a2	| animations: pictures
+	.long	0x219ae	| animations: pictures
+	.long	0x219b2	| animations
+	.long	0x219b6	| animations
+	.long	0x219ba	| animations
+	.long	0x219be	| animations
+	.long	0x219ce	| animations: pictures
+	.long	0x219da	| animations: pictures
+	.long	0x219e6	| animations: pictures
+	.long	0x219ea	| animations
+	.long	0x219ee	| animations
+	.long	0x219f2	| animations
+	.long	0x219f6	| animations
+	.long	0x219fa	| animations
+	.long	0x219fe	| animations
+	.long	0x21a02	| animations
+	.long	0x21a06	| animations
+	.long	0x21a16	| animations: pictures
+	.long	0x21a22	| animations: pictures
+	.long	0x21a2e	| animations: pictures
+	.long	0x21a32	| animations
+	.long	0x21a36	| animations
+	.long	0x21a3a	| animations
+	.long	0x21a3e	| animations
+	.long	0x21a42	| animations
+	.long	0x21a46	| animations
+	.long	0x21a4a	| animations
+	.long	0x21a4e	| animations
+	.long	0x21a5e	| animations: pictures
+	.long	0x21a62	| animations
+	.long	0x21a72	| animations: pictures
+	.long	0x21a7e	| animations: pictures
+	.long	0x21a8a	| animations: pictures
+	.long	0x21a96	| animations: pictures
+	.long	0x21aa2	| animations: pictures
+	.long	0x21aae	| animations: pictures
+	.long	0x21aba	| animations: pictures
+	.long	0x21ac6	| animations: pictures
+	.long	0x21ad2	| animations: pictures
+	.long	0x21ade	| animations: pictures
+	.long	0x21aea	| animations: pictures
+	.long	0x21af6	| animations: pictures
+	.long	0x21b02	| animations: pictures
+	.long	0x21b0e	| animations: pictures
+	.long	0x21b1a	| animations: pictures
+	.long	0x21b26	| animations: pictures
+	.long	0x21b32	| animations: pictures
+	.long	0x21b3e	| animations: pictures
+	.long	0x21b4a	| animations: pictures
+	.long	0x21b56	| animations: pictures
+	.long	0x21b62	| animations: pictures
+	.long	0x21b6e	| animations: pictures
+	.long	0x21b7a	| animations: pictures
+	.long	0x21b86	| animations: pictures
+	.long	0x21b92	| animations: pictures
+	.long	0x21b9e	| animations: pictures
+	.long	0x21baa	| animations: pictures
+	.long	0x21bb6	| animations: pictures
+	.long	0x21bc2	| animations: pictures
+	.long	0x21bce	| animations: pictures
+	.long	0x21bda	| animations: pictures
+	.long	0x21be6	| animations: pictures
+	.long	0x21bf2	| animations: pictures
+	.long	0x21bfe	| animations: pictures
+	.long	0x21c0a	| animations: pictures
+	.long	0x21c16	| animations: pictures
+	.long	0x21c22	| animations: pictures
+	.long	0x21c2e	| animations: pictures
+	.long	0x21c3a	| animations: pictures
+	.long	0x21c46	| animations: pictures
+	.long	0x21c52	| animations: pictures
+	.long	0x21c5e	| animations: pictures
+	.long	0x21c6a	| animations: pictures
+	.long	0x21c76	| animations: pictures
+	.long	0x21c82	| animations: pictures
+	.long	0x21c8e	| animations: pictures
+	.long	0x21c9a	| animations: pictures
+	.long	0x21ca6	| animations: pictures
+	.long	0x21cb2	| animations: pictures
+	.long	0x21cbe	| animations: pictures
+	.long	0x21cca	| animations: pictures
+	.long	0x21cd6	| animations: pictures
+	.long	0x21cda	| animations
+	.long	0x21cea	| animations: pictures
+	.long	0x21cf6	| animations: pictures
+	.long	0x21d02	| animations: pictures
+	.long	0x21d0e	| animations: pictures
+	.long	0x21d1a	| animations: pictures
+	.long	0x21d26	| animations: pictures
+	.long	0x21d32	| animations: pictures
+	.long	0x21d3e	| animations: pictures
+	.long	0x21d4a	| animations: pictures
+	.long	0x21d4e	| animations
+	.long	0x21d52	| animations
+	.long	0x21d56	| animations
+	.long	0x21d5a	| animations
+	.long	0x21d5e	| animations
+	.long	0x21d62	| animations
+	.long	0x21d66	| animations
+	.long	0x21d6a	| animations
+	.long	0x21d7a	| animations: pictures
+	.long	0x21d86	| animations: pictures
+	.long	0x21d92	| animations: pictures
+	.long	0x21d9e	| animations: pictures
+	.long	0x21daa	| animations: pictures
+	.long	0x21db6	| animations: pictures
+	.long	0x21dc2	| animations: pictures
+	.long	0x21dc6	| animations
+	.long	0x21dca	| animations
+	.long	0x21dce	| animations
+	.long	0x21dd2	| animations
+	.long	0x21dd6	| animations
+	.long	0x21dda	| animations
+	.long	0x21dde	| animations
+	.long	0x21de2	| animations
+	.long	0x21df2	| animations: pictures
+	.long	0x21dfe	| animations: pictures
+	.long	0x21e0a	| animations: pictures
+	.long	0x21e16	| animations: pictures
+	.long	0x21e22	| animations: pictures
+	.long	0x21e2e	| animations: pictures
+	.long	0x21e3a	| animations: pictures
+	.long	0x21e3e	| animations
+	.long	0x21e42	| animations
+	.long	0x21e46	| animations
+	.long	0x21e4a	| animations
+	.long	0x21e4e	| animations
+	.long	0x21e52	| animations
+	.long	0x21e56	| animations
+	.long	0x21e5a	| animations
+	.long	0x21e6a	| animations: pictures
+	.long	0x21e76	| animations: pictures
+	.long	0x21e82	| animations: pictures
+	.long	0x21e8e	| animations: pictures
+	.long	0x21e9a	| animations: pictures
+	.long	0x21ea6	| animations: pictures
+	.long	0x21eb2	| animations: pictures
+	.long	0x21eb6	| animations
+	.long	0x21eba	| animations
+	.long	0x21ebe	| animations
+	.long	0x21ec2	| animations
+	.long	0x21ec6	| animations
+	.long	0x21eca	| animations
+	.long	0x21ece	| animations
+	.long	0x21ed2	| animations
+	.long	0x21ee2	| animations: pictures
+	.long	0x21eee	| animations: pictures
+	.long	0x21ef2	| animations
+	.long	0x21ef6	| animations
+	.long	0x21efe	| animations
+	.long	0x21f06	| animations
+	.long	0x21f0a	| animations
+	.long	0x21f0e	| animations
+	.long	0x21f12	| animations
+	.long	0x21f16	| animations
+	.long	0x21f1a	| animations
+	.long	0x21f1e	| animations
+	.long	0x21f22	| animations
+	.long	0x21f26	| animations
+	.long	0x21f2a	| animations
+	.long	0x21f2e	| animations
+	.long	0x21f3e	| animations: pictures
+	.long	0x21f4a	| animations: pictures
+	.long	0x21f56	| animations: pictures
+	.long	0x21f62	| animations: pictures
+	.long	0x21f6e	| animations: pictures
+	.long	0x21f72	| animations
+	.long	0x21f7a	| animations
+	.long	0x21f7e	| animations
+	.long	0x21f82	| animations
+	.long	0x21f8a	| animations
+	.long	0x21f9a	| animations: pictures
+	.long	0x21fa6	| animations: pictures
+	.long	0x21fb2	| animations: pictures
+	.long	0x21fbe	| animations: pictures
+	.long	0x21fc2	| animations
+	.long	0x21fc6	| animations
+	.long	0x21fca	| animations
+	.long	0x21fce	| animations
+	.long	0x21fd2	| animations
+	.long	0x21fd6	| animations
+	.long	0x21fda	| animations
+	.long	0x21fde	| animations
+	.long	0x21fe6	| animations
+	.long	0x21fea	| animations
+	.long	0x21fee	| animations
+	.long	0x21ff2	| animations
+	.long	0x21ff6	| animations
+	.long	0x21ffa	| animations
+	.long	0x21ffe	| animations
+	.long	0x22002	| animations
+	.long	0x22012	| animations: pictures
+	.long	0x22016	| animations
+	.long	0x2201a	| animations
+	.long	0x2202a	| animations: pictures
+	.long	0x22036	| animations: pictures
+	.long	0x22042	| animations: pictures
+	.long	0x2204e	| animations: pictures
+	.long	0x22052	| animations
+	.long	0x22056	| animations
+	.long	0x2205a	| animations
+	.long	0x2205e	| animations
+	.long	0x22062	| animations
+	.long	0x22066	| animations
+	.long	0x2206a	| animations
+	.long	0x2206e	| animations
+	.long	0x22076	| animations
+	.long	0x2207a	| animations
+	.long	0x2207e	| animations
+	.long	0x22082	| animations
+	.long	0x22086	| animations
+	.long	0x2208a	| animations
+	.long	0x2208e	| animations
+	.long	0x22092	| animations
+	.long	0x220a2	| animations: pictures
+	.long	0x220a6	| animations
+	.long	0x220aa	| animations
+	.long	0x220ba	| animations: pictures
+	.long	0x220c6	| animations: pictures
+	.long	0x220d2	| animations: pictures
+	.long	0x220de	| animations: pictures
+	.long	0x220ea	| animations: pictures
+	.long	0x220f6	| animations: pictures
+	.long	0x22102	| animations: pictures
+	.long	0x2210e	| animations: pictures
+	.long	0x2211a	| animations: pictures
+	.long	0x22126	| animations: pictures
+	.long	0x22132	| animations: pictures
+	.long	0x2213e	| animations: pictures
+	.long	0x2214a	| animations: pictures
+	.long	0x22156	| animations: pictures
+	.long	0x22162	| animations: pictures
+	.long	0x2216e	| animations: pictures
+	.long	0x2217a	| animations: pictures
+	.long	0x22186	| animations: pictures
+	.long	0x22192	| animations: pictures
+	.long	0x2219e	| animations: pictures
+	.long	0x221aa	| animations: pictures
+	.long	0x221b6	| animations: pictures
+	.long	0x221c2	| animations: pictures
+	.long	0x221ce	| animations: pictures
+	.long	0x221da	| animations: pictures
+	.long	0x221e6	| animations: pictures
+	.long	0x221f2	| animations: pictures
+	.long	0x221fe	| animations: pictures
+	.long	0x2220a	| animations: pictures
+	.long	0x22216	| animations: pictures
+	.long	0x22222	| animations: pictures
+	.long	0x22226	| animations
+	.long	0x2222e	| animations
+	.long	0x22232	| animations
+	.long	0x22236	| animations
+	.long	0x2223a	| animations
+	.long	0x2223e	| animations
+	.long	0x22242	| animations
+	.long	0x22246	| animations
+	.long	0x2224a	| animations
+	.long	0x2224e	| animations
+	.long	0x22252	| animations
+	.long	0x22256	| animations
+	.long	0x2225a	| animations
+	.long	0x2225e	| animations
+	.long	0x22266	| animations
+	.long	0x2226a	| animations
+	.long	0x2226e	| animations
+	.long	0x22272	| animations
+	.long	0x2227a	| animations
+	.long	0x2227e	| animations
+	.long	0x22282	| animations
+	.long	0x22286	| animations
+	.long	0x2228a	| animations
+	.long	0x2228e	| animations
+	.long	0x22292	| animations
+	.long	0x22296	| animations
+	.long	0x2229a	| animations
+	.long	0x2229e	| animations
+	.long	0x222a2	| animations
+	.long	0x222a6	| animations
+	.long	0x222aa	| animations
+	.long	0x222ae	| animations
+	.long	0x222b2	| animations
+	.long	0x222b6	| animations
+	.long	0x222ba	| animations
+	.long	0x222be	| animations
+	.long	0x222c2	| animations
+	.long	0x222c6	| animations
+	.long	0x222ca	| animations
+	.long	0x222ce	| animations
+	.long	0x222d2	| animations
+	.long	0x222e2	| animations: pictures
+	.long	0x222ee	| animations: pictures
+	.long	0x222fa	| animations: pictures
+	.long	0x22306	| animations: pictures
+	.long	0x22312	| animations: pictures
+	.long	0x2231e	| animations: pictures
+	.long	0x2232a	| animations: pictures
+	.long	0x22336	| animations: pictures
+	.long	0x22342	| animations: pictures
+	.long	0x22346	| animations
+	.long	0x2234a	| animations
+	.long	0x2234e	| animations
+	.long	0x22352	| animations
+	.long	0x22356	| animations
+	.long	0x2235a	| animations
+	.long	0x2235e	| animations
+	.long	0x22362	| animations
+	.long	0x22366	| animations
+	.long	0x2236a	| animations
+	.long	0x2236e	| animations
+	.long	0x22372	| animations
+	.long	0x22376	| animations
+	.long	0x2237a	| animations
+	.long	0x2237e	| animations
+	.long	0x2238e	| animations: pictures
+	.long	0x2239a	| animations: pictures
+	.long	0x223a6	| animations: pictures
+	.long	0x223b2	| animations: pictures
+	.long	0x223be	| animations: pictures
+	.long	0x223ca	| animations: pictures
+	.long	0x223d6	| animations: pictures
+	.long	0x223e2	| animations: pictures
+	.long	0x223ee	| animations: pictures
+	.long	0x223fa	| animations: pictures
+	.long	0x22406	| animations: pictures
+	.long	0x22412	| animations: pictures
+	.long	0x2241e	| animations: pictures
+	.long	0x2242a	| animations: pictures
+	.long	0x22436	| animations: pictures
+	.long	0x22442	| animations: pictures
+	.long	0x2244e	| animations: pictures
+	.long	0x2245a	| animations: pictures
+	.long	0x22466	| animations: pictures
+	.long	0x22472	| animations: pictures
+	.long	0x2247e	| animations: pictures
+	.long	0x2248a	| animations: pictures
+	.long	0x22496	| animations: pictures
+	.long	0x224a2	| animations: pictures
+	.long	0x224ae	| animations: pictures
+	.long	0x224ba	| animations: pictures
+	.long	0x224c6	| animations: pictures
+	.long	0x224ca	| animations
+	.long	0x224ce	| animations
+	.long	0x224d6	| animations
+	.long	0x224da	| animations
+	.long	0x224e2	| animations
+	.long	0x224e6	| animations
+	.long	0x224ea	| animations
+	.long	0x224ee	| animations
+	.long	0x224f2	| animations
+	.long	0x224f6	| animations
+	.long	0x224fa	| animations
+	.long	0x224fe	| animations
+	.long	0x22502	| animations
+	.long	0x22506	| animations
+	.long	0x2250a	| animations
+	.long	0x2250e	| animations
+	.long	0x22512	| animations
+	.long	0x22516	| animations
+	.long	0x2251a	| animations
+	.long	0x2251e	| animations
+	.long	0x22522	| animations
+	.long	0x22526	| animations
+	.long	0x2252a	| animations
+	.long	0x2252e	| animations
+	.long	0x22532	| animations
+	.long	0x22536	| animations
+	.long	0x2253a	| animations
+	.long	0x2253e	| animations
+	.long	0x22546	| animations
+	.long	0x2254a	| animations
+	.long	0x2254e	| animations
+	.long	0x22552	| animations
+	.long	0x2257a	| races: enemy lists
+	.long	0x2257e	| races: enemy lists
+	.long	0x22582	| races: enemy lists
+	.long	0x22586	| races: enemy lists
+	.long	0x2258a	| races: enemy lists
+	.long	0x2258e	| races: enemy lists
+	.long	0x2259c	| enemy lists
+	.long	0x225a4	| enemy lists
+	.long	0x225ac	| enemy lists
+	.long	0x225bc	| enemy lists
+	.long	0x225c4	| enemy lists
+	.long	0x225e4	| enemy lists
+	.long	0x225ec	| enemy lists
+	.long	0x225f4	| enemy lists
+	.long	0x225fc	| enemy lists
+	.long	0x22706	| races
+	.long	0x2270a	| races
+	.long	0x2270e	| races
+	.long	0x22712	| races
+	.long	0x22716	| races
+	.long	0x2271a	| races
+	.long	0x22728	| enemy lists
+	.long	0x22730	| enemy lists
+	.long	0x22748	| enemy lists
+	.long	0x22760	| enemy lists
+	.long	0x22854	| texts
+	.long	0x22860	| texts
+	.long	0x2286c	| texts
+	.long	0x22878	| texts
+	.long	0x22884	| texts
+	.long	0x22890	| texts
+	.long	0x2289c	| texts
+	.long	0x228a8	| texts
+	.long	0x228b4	| texts
+	.long	0x228c0	| texts
+	.long	0x228cc	| texts
+	.long	0x228d8	| texts
+	.long	0x228e4	| texts
+	.long	0x228f0	| texts
+	.long	0x228fc	| texts
+	.long	0x22908	| texts
+	.long	0x2290e	| texts
+	.long	0x22914	| texts
+	.long	0x22920	| texts
+	.long	0x22926	| texts
+	.long	0x2292c	| texts
+	.long	0x22932	| texts
+	.long	0x22938	| texts
+	.long	0x22944	| texts
+	.long	0x2294a	| texts
+	.long	0x22950	| texts
+	.long	0x22956	| texts
+	.long	0x2295c	| texts
+	.long	0x22968	| texts
+	.long	0x22974	| texts
+	.long	0x22980	| texts
+	.long	0x2298c	| texts
+	.long	0x22998	| texts
+	.long	0x229a4	| texts
+	.long	0x229b0	| texts
+	.long	0x229bc	| texts
+	.long	0x229c8	| texts
+	.long	0x229d4	| texts
+	.long	0x229e0	| texts
+	.long	0x229e6	| texts
+	.long	0x229ec	| texts
+	.long	0x229f8	| texts
+	.long	0x229fe	| texts
+	.long	0x22a04	| texts
+	.long	0x22a0a	| texts
+	.long	0x22a10	| texts
+	.long	0x22a1c	| texts
+	.long	0x22a28	| texts
+	.long	0x22a34	| texts
+	.long	0x22a40	| texts
+	.long	0x22a46	| texts
+	.long	0x22a4c	| texts
+	.long	0x22a58	| texts
+	.long	0x22a64	| texts
+	.long	0x22a70	| texts
+	.long	0x22a7c	| texts
+	.long	0x22a88	| texts
+	.long	0x22a94	| texts
+	.long	0x22aa0	| texts
+	.long	0x22aac	| texts
+	.long	0x22ab2	| texts
+	.long	0x22ab8	| texts
+	.long	0x22abe	| texts
+	.long	0x22ac4	| texts
+	.long	0x22aca	| texts
+	.long	0x22ad0	| texts
+	.long	0x22ad6	| texts
+	.long	0x22adc	| texts
+	.long	0x22ae2	| texts
+	.long	0x22ae8	| texts
+	.long	0x22af4	| texts
+	.long	0x22b00	| texts
+	.long	0x22b0c	| texts
+	.long	0x22b18	| texts
+	.long	0x22b24	| texts
+	.long	0x22b30	| texts
+	.long	0x22b3c	| texts
+	.long	0x22b48	| texts
+	.long	0x22b4e	| texts
+	.long	0x22b54	| texts
+	.long	0x22b60	| texts
+	.long	0x22b66	| texts
+	.long	0x22b6c	| texts
+	.long	0x22b78	| texts
+	.long	0x22b84	| texts
+	.long	0x22b8a	| texts
+	.long	0x22b90	| texts
+	.long	0x22b9c	| texts
+	.long	0x22ba2	| texts
+	.long	0x22ba8	| texts
+	.long	0x22bb4	| texts
+	.long	0x22bba	| texts
+	.long	0x22bc0	| texts
+	.long	0x22bc6	| texts
+	.long	0x22bcc	| texts
+	.long	0x22bd2	| texts
+	.long	0x22bd8	| texts
+	.long	0x22bde	| texts
+	.long	0x22be4	| texts
+	.long	0x22bf0	| texts
+	.long	0x22bf6	| texts
+	.long	0x22bfc	| texts
+	.long	0x22c02	| texts
+	.long	0x22c08	| texts
+	.long	0x22c0e	| texts
+	.long	0x22c14	| texts
+	.long	0x22c20	| texts
+	.long	0x22c26	| texts
+	.long	0x22c2c	| texts
+	.long	0x22c32	| texts
+	.long	0x22c38	| texts
+	.long	0x22c3e	| texts
+	.long	0x22c44	| texts
+	.long	0x22c50	| texts
+	.long	0x22c56	| texts
+	.long	0x22c5c	| texts
+	.long	0x22c62	| texts
+	.long	0x22c68	| texts
+	.long	0x22c6e	| texts
+	.long	0x22c74	| texts
+	.long	0x22c7a	| texts
+	.long	0x22c80	| texts
+	.long	0x22c8c	| texts
+	.long	0x22c92	| texts
+	.long	0x22c98	| texts
+	.long	0x22c9e	| texts
+	.long	0x22ca4	| texts
+	.long	0x22caa	| texts
+	.long	0x22cb0	| texts
+	.long	0x22cbc	| texts
+	.long	0x22cc2	| texts
+	.long	0x22cc8	| texts
+	.long	0x22cce	| texts
+	.long	0x22cd4	| texts
+	.long	0x22cda	| texts
+	.long	0x22ce0	| texts
+	.long	0x22cec	| texts
+	.long	0x22cf2	| texts
+	.long	0x22cf8	| texts
+	.long	0x22cfe	| texts
+	.long	0x22d04	| texts
+	.long	0x22d0a	| texts
+	.long	0x22d10	| texts
+	.long	0x22d16	| texts
+	.long	0x22d1c	| texts
+	.long	0x22d28	| texts
+	.long	0x22d2e	| texts
+	.long	0x22d34	| texts
+	.long	0x22d3a	| texts
+	.long	0x22d40	| texts
+	.long	0x22d46	| texts
+	.long	0x22d4c	| texts
+	.long	0x22d52	| texts
+	.long	0x22d58	| texts
+	.long	0x22d5e	| texts
+	.long	0x22d64	| texts
+	.long	0x22d6a	| texts
+	.long	0x22d70	| texts
+	.long	0x22d76	| texts
+	.long	0x22d7c	| texts
+	.long	0x22d82	| texts
+	.long	0x22d88	| texts
+	.long	0x22d8e	| texts
+	.long	0x22d94	| texts
+	.long	0x22d9a	| texts
+	.long	0x22da0	| texts
+	.long	0x22da6	| texts
+	.long	0x22dac	| texts
+	.long	0x22db2	| texts
+	.long	0x22db8	| texts
+	.long	0x22dbe	| texts
+	.long	0x22dc4	| texts
+	.long	0x22dca	| texts
+	.long	0x22dd0	| texts
+	.long	0x22ddc	| texts
+	.long	0x22de2	| texts
+	.long	0x22de8	| texts
+	.long	0x22df4	| texts
+	.long	0x22dfa	| texts
+	.long	0x22e00	| texts
+	.long	0x22e06	| texts
+	.long	0x22e0c	| texts
+	.long	0x22e18	| texts
+	.long	0x22e24	| texts
+	.long	0x22e30	| texts
+	.long	0x22e3c	| texts
+	.long	0x22e48	| texts
+	.long	0x22e54	| texts
+	.long	0x22e60	| texts
+	.long	0x22e6c	| texts
+	.long	0x22e78	| texts
+	.long	0x22e84	| texts
+	.long	0x22e8e	| texts
+	.long	0x22e92	| texts
+	.long	0x22e96	| texts
+	.long	0x22e9a	| texts
+	.long	0x22e9e	| texts
+	.long	0x22ea2	| texts
+	.long	0x22ea6	| texts
+	.long	0x22eaa	| texts
+	.long	0x22eae	| texts
+	.long	0x22eb2	| texts
+	.long	0x22eb6	| texts
+	.long	0x22eba	| texts
+	.long	0x22ebe	| texts
+	.long	0x22ec2	| texts
+	.long	0x23c04	| texts
+	.long	0x23c08	| texts
+	.long	0x23c0c	| texts
+	.long	0x23c10	| texts
+	.long	0x23c14	| texts
+	.long	0x23c18	| texts
+	.long	0x23c1c	| texts
+	.long	0x23c20	| texts
+	.long	0x23c24	| texts
+	.long	0x23c28	| texts
+	.long	0x23cf6	| pictures
+	.long	0x23cfa	| pictures
+	.long	0x23cfe	| pictures
+	.long	0x23d02	| pictures
+	.long	0x23d06	| pictures
+	.long	0x23d0a	| pictures
+	.long	0x23d0e	| pictures
+	.long	0x23d12	| pictures
+	.long	0x23d16	| pictures
+	.long	0x23d1a	| pictures
+	.long	0x23d1e	| pictures
+	.long	0x23d22	| pictures
+	.long	0x23d26	| pictures
+	.long	0x23d2a	| pictures
+	.long	0x23d2e	| pictures
+	.long	0x23d32	| pictures
+	.long	0x23d36	| pictures
+	.long	0x23d4a	| races & sequences
+	.long	0x23d4e	| races & sequences
+	.long	0x23d52	| races & sequences
+	.long	0x23d56	| races & sequences
+	.long	0x23d5a	| races & sequences
+	.long	0x23d5e	| races & sequences
+	.long	0x23d62	| races & sequences
+	.long	0x23d66	| races & sequences
+	.long	0x23d6a	| races & sequences
+	.long	0x23d6e	| races & sequences
+	.long	0x23d72	| races & sequences
+	.long	0x23d76	| races & sequences
+	.long	0x23d7a	| races & sequences
+	.long	0x23d7e	| races & sequences
+	.long	0x23d82	| races & sequences
+	.long	0x23d86	| races & sequences
+	.long	0x23d8a	| races & sequences
+	.long	0x23d8e	| races & sequences
+	.long	0x23d92	| races & sequences
+	.long	0x23d96	| races & sequences
+	.long	0x23dfc	| lists
+	.long	0x23e04	| lists
+	.long	0x23e0c	| lists
+	.long	0x23e14	| lists
+	.long	0x24262	| table
+	.long	0x24266	| table
+	.long	0x2426a	| table
+	.long	0x2426e	| table
+	.long	0x24272	| table
+	.long	0x24276	| table
+	.long	0x24292	| texts
+	.long	0x24296	| texts
+	.long	0x2429a	| texts
+	.long	0x2429e	| texts
+	.long	0x242a2	| texts
+	.long	0x242a6	| texts
+	.long	0x242aa	| texts
+	.long	0x242ae	| texts
+	.long	0x242b2	| texts
+	.long	0x242b6	| texts
+	.long	0x242ba	| texts
+	.long	0x242be	| texts
+	.long	0x242c2	| texts
+	.long	0x243e6	| table
+	.long	0x243ea	| table
+	.long	0x243ee	| table
+	.long	0x243f2	| table
+	.long	0x243f6	| table
+	.long	0x243fa	| table
+	.long	0x243fe	| table
+	.long	0x24402	| table
+	.long	0x24aae	| races
+	.long	0x24ab2	| races
+	.long	0x24ab6	| races
+	.long	0x24aba	| races
+	.long	0x24abe	| races
+	.long	0x24ac2	| races
+	.long	0x24c5e	| table
+	.long	0x24c62	| table
+	.long	0x24c66	| table
+	.long	0x24c6a	| table
+	.long	0x24c6e	| table
+	.long	0x24c72	| table
+	.long	0x24c76	| table
+	.long	0x24e2e	| animation pictures
+	.long	0x24e36	| animation pictures
+	.long	0x24e3e	| animation pictures
+	.long	0x24e46	| animation pictures
 	.long	0x251ea	| lb_1bbaa
 	.long	0x25214	| lb_2822e
 	.long	0x2521c	| lb_253ec
@@ -1468,8 +3521,11 @@ rom_relocs:
 	.long	0x25620	| lb_25bae
 	.long	0x2564a	| lb_13d38
 	.long	0x25664	| #lb_1f016
+	.long	0x25676	| immediate
+	.long	0x25680	| immediate
 	.long	0x25696	| #lb_1ef5a
 	.long	0x256a8	| lb_12896
+	.long	0x25710	| immediate
 	.long	0x25734	| lb_253bc
 	.long	0x2573c	| lb_17f66
 	.long	0x25750	| lb_25fc2
@@ -1509,17 +3565,25 @@ rom_relocs:
 	.long	0x25b54	| #lb_1d3f4
 	.long	0x25b68	| #lb_1d3fc
 	.long	0x25be4	| lb_158ac
+	.long	0x25bf4	| immediate
+	.long	0x25c1e	| immediate
 	.long	0x25c36	| lb_2591a
 	.long	0x25c4c	| lb_158ac
 	.long	0x25c5c	| lb_158ac
 	.long	0x25c82	| #lb_25bae
 	.long	0x25d1c	| lb_15884
+	.long	0x25d32	| immediate
+	.long	0x25da4	| immediate
 	.long	0x25db2	| lb_158ac
 	.long	0x25dda	| lb_15bd0
 	.long	0x25ee0	| #lb_1eef8
 	.long	0x25ef2	| #lb_1eef8
 	.long	0x25fcc	| #lb_20fde
+	.long	0x26052	| immediate
 	.long	0x2606a	| lb_158ac
+	.long	0x260a2	| immediate
+	.long	0x260b8	| immediate
+	.long	0x260de	| immediate
 	.long	0x260f8	| lb_15884
 	.long	0x26104	| lb_25bae
 	.long	0x2615e	| lb_18f46
@@ -1534,6 +3598,7 @@ rom_relocs:
 	.long	0x26340	| lb_17cb8
 	.long	0x26392	| #lb_1ef1a
 	.long	0x26450	| lb_17cb8
+	.long	0x26668	| immediate
 	.long	0x2676e	| #lb_1ea2a
 	.long	0x26894	| #lb_1eaca
 	.long	0x26934	| lb_177f8
@@ -1544,9 +3609,14 @@ rom_relocs:
 	.long	0x26ab4	| #lb_1eaf4
 	.long	0x26b18	| #lb_1fbd0
 	.long	0x26b3c	| #lb_1fc10
+	.long	0x26b46	| immediate
 	.long	0x26b5e	| lb_26b10
 	.long	0x26bae	| #lb_20ae4
 	.long	0x26bca	| #lb_20840
+	.long	0x26c16	| immediate
+	.long	0x26c1e	| immediate
+	.long	0x26c98	| immediate
+	.long	0x26ca0	| immediate
 	.long	0x26d14	| #lb_20bb4
 	.long	0x26d22	| lb_13a98
 	.long	0x26d82	| lb_26b66
@@ -1587,6 +3657,7 @@ rom_relocs:
 	.long	0x283a2	| lb_0013c
 	.long	0x283d4	| lb_00224
 	.long	0x28406	| #lb_23c44
+	.long	0x2840c	| immediate
 	.long	0x2841c	| #lb_23c2c
 	.long	0x28426	| #lb_23ca4
 	.long	0x28454	| lb_00218
@@ -1643,6 +3714,8 @@ rom_relocs:
 	.long	0x28cea	| lb_26f3e
 	.long	0x28cf8	| lb_28dea
 	.long	0x28dcc	| lb_28dea
+	.long	0x28e1c	| lb_0010c
+	.long	0x28e30	| lb_28fde
 	.long	0x28e68	| lb_00112
 	.long	0x28e86	| lb_28f28
 	.long	0x28ea4	| lb_28f62
@@ -1653,12 +3726,15 @@ rom_relocs:
 	.long	0x28f94	| lb_00142
 	.long	0x28fc0	| lb_0013c
 	.long	0x28fd2	| lb_00200
+	.long	0x28ff8	| lb_0013c
+	.long	0x29008	| lb_00142
 	.long	0x29cdc	| #lb_158ac
 	.long	0x29e7a	| #lb_1eff6
 	.long	0x29e96	| lb_2648c
 	.long	0x29eca	| lb_13a98
 	.long	0x29ee6	| lb_13a98
 	.long	0x29efe	| lb_15884
+	.long	0x29f16	| immediate
 	.long	0x29f20	| lb_12896
 	.long	0x2a3ba	| lb_1cd00
 	.long	0x2a41e	| lb_17cb8
@@ -1693,8 +3769,11 @@ rom_relocs:
 	.long	0x2a93c	| lb_1cc62
 	.long	0x2a952	| lb_15884
 	.long	0x2a990	| lb_1cd00
+	.long	0x2ab4a	| immediate
 	.long	0x2ab66	| lb_25c74
+	.long	0x2ab92	| immediate
 	.long	0x2ad08	| lb_25bae
+	.long	0x2ad2a	| immediate
 	.long	0x2ae78	| lb_25bae
 	.long	0x2bc64	| lb_10110
 	.long	0x2bc6a	| lb_80000
@@ -1702,11 +3781,475 @@ rom_relocs:
 	.long	0x2bc82	| lb_80000
 	.long	0x2bc9a	| lb_2ff40
 	.long	0x2bca8	| lb_80000
+	.long	0x2bcb6	| immediate
 	.long	0x2bcc0	| lb_1010a
+	.long	0x2be00	| races: map headers
+	.long	0x2be04	| races: map headers
+	.long	0x2be08	| races: map headers
+	.long	0x2be0c	| races: map headers
+	.long	0x2be10	| races: map headers
+	.long	0x2be14	| races: map headers
+	.long	0x2bee2	| map header
+	.long	0x2bee6	| map header
+	.long	0x2beea	| map header
+	.long	0x2beee	| map header
+	.long	0x2befe	| map header
+	.long	0x2bf02	| map header
+	.long	0x2bf08	| map header
+	.long	0x2bf0c	| map header
+	.long	0x2bf10	| map rows
+	.long	0x2bf14	| map rows
+	.long	0x2bf18	| map rows
+	.long	0x2bf1c	| map rows
+	.long	0x2bf20	| map rows
+	.long	0x2bf24	| map rows
+	.long	0x2bf28	| map rows
+	.long	0x2bf2c	| map rows
+	.long	0x2bf30	| map rows
+	.long	0x2bf34	| map rows
+	.long	0x2bf38	| map rows
+	.long	0x2bf3c	| map rows
+	.long	0x2bf40	| map rows
+	.long	0x2bf44	| map rows
+	.long	0x2bf48	| map rows
+	.long	0x2bf4c	| map rows
+	.long	0x2bf50	| map rows
+	.long	0x2bf54	| map rows
+	.long	0x2bf58	| map rows
+	.long	0x2bf5c	| map rows
+	.long	0x2bf60	| map rows
+	.long	0x2bf64	| map rows
+	.long	0x2bf68	| map rows
+	.long	0x2bf6c	| map rows
+	.long	0x2bf70	| map rows
+	.long	0x2bf74	| map rows
+	.long	0x2bf78	| map rows
+	.long	0x2bf7c	| map rows
+	.long	0x2bf80	| map rows
+	.long	0x2bf84	| map rows
+	.long	0x2bf88	| map rows
+	.long	0x2bf8c	| map rows
+	.long	0x2bf90	| map rows
+	.long	0x2bf94	| map rows
+	.long	0x2bf98	| map rows
+	.long	0x2bf9c	| map rows
+	.long	0x2bfa2	| map pieces
+	.long	0x2bfa6	| map pieces
+	.long	0x2bfaa	| map pieces
+	.long	0x2bfae	| map pieces
+	.long	0x2bfb2	| map pieces
+	.long	0x2bfb6	| map pieces
+	.long	0x2bfba	| map pieces
+	.long	0x2bfbe	| map pieces
+	.long	0x2bfc2	| map pieces
+	.long	0x2bfc6	| map pieces
+	.long	0x2bfca	| map pieces
+	.long	0x2bfce	| map pieces
+	.long	0x2c54c	| map header
+	.long	0x2c550	| map header
+	.long	0x2c554	| map header
+	.long	0x2c558	| map header
+	.long	0x2c568	| map header
+	.long	0x2c56c	| map header
+	.long	0x2c572	| map header
+	.long	0x2c576	| map header
+	.long	0x2c57a	| map rows
+	.long	0x2c57e	| map rows
+	.long	0x2c582	| map rows
+	.long	0x2c586	| map rows
+	.long	0x2c58a	| map rows
+	.long	0x2c58e	| map rows
+	.long	0x2c592	| map rows
+	.long	0x2c596	| map rows
+	.long	0x2c59a	| map rows
+	.long	0x2c59e	| map rows
+	.long	0x2c5a2	| map rows
+	.long	0x2c5a6	| map rows
+	.long	0x2c5aa	| map rows
+	.long	0x2c5ae	| map rows
+	.long	0x2c5b2	| map rows
+	.long	0x2c5b6	| map rows
+	.long	0x2c5ba	| map rows
+	.long	0x2c5be	| map rows
+	.long	0x2c5c2	| map rows
+	.long	0x2c5c6	| map rows
+	.long	0x2c5ca	| map rows
+	.long	0x2c5ce	| map rows
+	.long	0x2c5d2	| map rows
+	.long	0x2c5d6	| map rows
+	.long	0x2c5da	| map rows
+	.long	0x2c5de	| map rows
+	.long	0x2c5e2	| map rows
+	.long	0x2c5e6	| map rows
+	.long	0x2c5ea	| map rows
+	.long	0x2c5ee	| map rows
+	.long	0x2c5f2	| map rows
+	.long	0x2c5f6	| map rows
+	.long	0x2c5fa	| map rows
+	.long	0x2c5fe	| map rows
+	.long	0x2c602	| map rows
+	.long	0x2c606	| map rows
+	.long	0x2c60c	| map pieces
+	.long	0x2c610	| map pieces
+	.long	0x2c614	| map pieces
+	.long	0x2c618	| map pieces
+	.long	0x2c61c	| map pieces
+	.long	0x2c620	| map pieces
+	.long	0x2c624	| map pieces
+	.long	0x2c628	| map pieces
+	.long	0x2c62c	| map pieces
+	.long	0x2c630	| map pieces
+	.long	0x2c634	| map pieces
+	.long	0x2c638	| map pieces
+	.long	0x2c63c	| map pieces
+	.long	0x2c640	| map pieces
+	.long	0x2c644	| map pieces
+	.long	0x2c648	| map pieces
+	.long	0x2c64c	| map pieces
+	.long	0x2c650	| map pieces
+	.long	0x2c654	| map pieces
+	.long	0x2c658	| map pieces
+	.long	0x2c65c	| map pieces
+	.long	0x2cd9e	| map header
+	.long	0x2cda2	| map header
+	.long	0x2cda6	| map header
+	.long	0x2cdaa	| map header
+	.long	0x2cdba	| map header
+	.long	0x2cdbe	| map header
+	.long	0x2cdc4	| map header
+	.long	0x2cdc8	| map header
+	.long	0x2cdcc	| map rows
+	.long	0x2cdd0	| map rows
+	.long	0x2cdd4	| map rows
+	.long	0x2cdd8	| map rows
+	.long	0x2cddc	| map rows
+	.long	0x2cde0	| map rows
+	.long	0x2cde4	| map rows
+	.long	0x2cde8	| map rows
+	.long	0x2cdec	| map rows
+	.long	0x2cdf0	| map rows
+	.long	0x2cdf4	| map rows
+	.long	0x2cdf8	| map rows
+	.long	0x2cdfc	| map rows
+	.long	0x2ce00	| map rows
+	.long	0x2ce04	| map rows
+	.long	0x2ce08	| map rows
+	.long	0x2ce0c	| map rows
+	.long	0x2ce10	| map rows
+	.long	0x2ce14	| map rows
+	.long	0x2ce18	| map rows
+	.long	0x2ce1c	| map rows
+	.long	0x2ce20	| map rows
+	.long	0x2ce24	| map rows
+	.long	0x2ce28	| map rows
+	.long	0x2ce2c	| map rows
+	.long	0x2ce30	| map rows
+	.long	0x2ce34	| map rows
+	.long	0x2ce38	| map rows
+	.long	0x2ce3c	| map rows
+	.long	0x2ce40	| map rows
+	.long	0x2ce44	| map rows
+	.long	0x2ce48	| map rows
+	.long	0x2ce4c	| map rows
+	.long	0x2ce50	| map rows
+	.long	0x2ce54	| map rows
+	.long	0x2ce58	| map rows
+	.long	0x2ce5e	| map pieces
+	.long	0x2ce62	| map pieces
+	.long	0x2ce66	| map pieces
+	.long	0x2ce6a	| map pieces
+	.long	0x2ce6e	| map pieces
+	.long	0x2ce72	| map pieces
+	.long	0x2ce76	| map pieces
+	.long	0x2ce7a	| map pieces
+	.long	0x2ce7e	| map pieces
+	.long	0x2d648	| map header
+	.long	0x2d64c	| map header
+	.long	0x2d650	| map header
+	.long	0x2d654	| map header
+	.long	0x2d664	| map header
+	.long	0x2d668	| map header
+	.long	0x2d66e	| map header
+	.long	0x2d672	| map header
+	.long	0x2d676	| map rows
+	.long	0x2d67a	| map rows
+	.long	0x2d67e	| map rows
+	.long	0x2d682	| map rows
+	.long	0x2d686	| map rows
+	.long	0x2d68a	| map rows
+	.long	0x2d68e	| map rows
+	.long	0x2d692	| map rows
+	.long	0x2d696	| map rows
+	.long	0x2d69a	| map rows
+	.long	0x2d69e	| map rows
+	.long	0x2d6a2	| map rows
+	.long	0x2d6a6	| map rows
+	.long	0x2d6aa	| map rows
+	.long	0x2d6ae	| map rows
+	.long	0x2d6b2	| map rows
+	.long	0x2d6b6	| map rows
+	.long	0x2d6ba	| map rows
+	.long	0x2d6be	| map rows
+	.long	0x2d6c2	| map rows
+	.long	0x2d6c6	| map rows
+	.long	0x2d6ca	| map rows
+	.long	0x2d6ce	| map rows
+	.long	0x2d6d2	| map rows
+	.long	0x2d6d6	| map rows
+	.long	0x2d6da	| map rows
+	.long	0x2d6de	| map rows
+	.long	0x2d6e2	| map rows
+	.long	0x2d6e6	| map rows
+	.long	0x2d6ea	| map rows
+	.long	0x2d6ee	| map rows
+	.long	0x2d6f2	| map rows
+	.long	0x2d6f6	| map rows
+	.long	0x2d6fa	| map rows
+	.long	0x2d6fe	| map rows
+	.long	0x2d702	| map rows
+	.long	0x2d708	| map pieces
+	.long	0x2d70c	| map pieces
+	.long	0x2d710	| map pieces
+	.long	0x2d714	| map pieces
+	.long	0x2d718	| map pieces
+	.long	0x2d71c	| map pieces
+	.long	0x2d720	| map pieces
+	.long	0x2d724	| map pieces
+	.long	0x2d728	| map pieces
+	.long	0x2d72c	| map pieces
+	.long	0x2d730	| map pieces
+	.long	0x2d734	| map pieces
+	.long	0x2d738	| map pieces
+	.long	0x2de1e	| map header
+	.long	0x2de22	| map header
+	.long	0x2de26	| map header
+	.long	0x2de2a	| map header
+	.long	0x2de3a	| map header
+	.long	0x2de3e	| map header
+	.long	0x2de44	| map header
+	.long	0x2de48	| map header
+	.long	0x2de4c	| map rows
+	.long	0x2de50	| map rows
+	.long	0x2de54	| map rows
+	.long	0x2de58	| map rows
+	.long	0x2de5c	| map rows
+	.long	0x2de60	| map rows
+	.long	0x2de64	| map rows
+	.long	0x2de68	| map rows
+	.long	0x2de6c	| map rows
+	.long	0x2de70	| map rows
+	.long	0x2de74	| map rows
+	.long	0x2de78	| map rows
+	.long	0x2de7c	| map rows
+	.long	0x2de80	| map rows
+	.long	0x2de84	| map rows
+	.long	0x2de88	| map rows
+	.long	0x2de8c	| map rows
+	.long	0x2de90	| map rows
+	.long	0x2de94	| map rows
+	.long	0x2de98	| map rows
+	.long	0x2de9c	| map rows
+	.long	0x2dea0	| map rows
+	.long	0x2dea4	| map rows
+	.long	0x2dea8	| map rows
+	.long	0x2deac	| map rows
+	.long	0x2deb0	| map rows
+	.long	0x2deb4	| map rows
+	.long	0x2deb8	| map rows
+	.long	0x2debc	| map rows
+	.long	0x2dec0	| map rows
+	.long	0x2dec4	| map rows
+	.long	0x2dec8	| map rows
+	.long	0x2decc	| map rows
+	.long	0x2ded0	| map rows
+	.long	0x2ded4	| map rows
+	.long	0x2ded8	| map rows
+	.long	0x2dede	| map pieces
+	.long	0x2dee2	| map pieces
+	.long	0x2dee6	| map pieces
+	.long	0x2deea	| map pieces
+	.long	0x2deee	| map pieces
+	.long	0x2def2	| map pieces
+	.long	0x2def6	| map pieces
+	.long	0x2defa	| map pieces
+	.long	0x2defe	| map pieces
+	.long	0x2df02	| map pieces
+	.long	0x2df06	| map pieces
+	.long	0x2df0a	| map pieces
+	.long	0x2df0e	| map pieces
+	.long	0x2df12	| map pieces
+	.long	0x2df16	| map pieces
+	.long	0x2e790	| map header
+	.long	0x2e794	| map header
+	.long	0x2e798	| map header
+	.long	0x2e79c	| map header
+	.long	0x2e7ac	| map header
+	.long	0x2e7b0	| map header
+	.long	0x2e7b6	| map header
+	.long	0x2e7ba	| map header
+	.long	0x2e7be	| map rows
+	.long	0x2e7c2	| map rows
+	.long	0x2e7c6	| map rows
+	.long	0x2e7ca	| map rows
+	.long	0x2e7ce	| map rows
+	.long	0x2e7d2	| map rows
+	.long	0x2e7d6	| map rows
+	.long	0x2e7da	| map rows
+	.long	0x2e7de	| map rows
+	.long	0x2e7e2	| map rows
+	.long	0x2e7e6	| map rows
+	.long	0x2e7ea	| map rows
+	.long	0x2e7ee	| map rows
+	.long	0x2e7f2	| map rows
+	.long	0x2e7f6	| map rows
+	.long	0x2e7fa	| map rows
+	.long	0x2e7fe	| map rows
+	.long	0x2e802	| map rows
+	.long	0x2e806	| map rows
+	.long	0x2e80a	| map rows
+	.long	0x2e80e	| map rows
+	.long	0x2e812	| map rows
+	.long	0x2e816	| map rows
+	.long	0x2e81a	| map rows
+	.long	0x2e81e	| map rows
+	.long	0x2e822	| map rows
+	.long	0x2e826	| map rows
+	.long	0x2e82a	| map rows
+	.long	0x2e82e	| map rows
+	.long	0x2e832	| map rows
+	.long	0x2e836	| map rows
+	.long	0x2e83a	| map rows
+	.long	0x2e83e	| map rows
+	.long	0x2e842	| map rows
+	.long	0x2e846	| map rows
+	.long	0x2e84a	| map rows
+	.long	0x2e84e	| map rows
+	.long	0x2e852	| map rows
+	.long	0x2e856	| map rows
+	.long	0x2e85a	| map rows
+	.long	0x2e85e	| map rows
+	.long	0x2e862	| map rows
+	.long	0x2e866	| map rows
+	.long	0x2e86a	| map rows
+	.long	0x2e86e	| map rows
+	.long	0x2e872	| map rows
+	.long	0x2e876	| map rows
+	.long	0x2e87a	| map rows
+	.long	0x2e87e	| map rows
+	.long	0x2e882	| map rows
+	.long	0x2e886	| map rows
+	.long	0x2e88a	| map rows
+	.long	0x2e88e	| map rows
+	.long	0x2e892	| map rows
+	.long	0x2e896	| map rows
+	.long	0x2e89a	| map rows
+	.long	0x2e89e	| map rows
+	.long	0x2e8a2	| map rows
+	.long	0x2e8a6	| map rows
+	.long	0x2e8aa	| map rows
+	.long	0x2e8ae	| map rows
+	.long	0x2e8b2	| map rows
+	.long	0x2e8b6	| map rows
+	.long	0x2e8ba	| map rows
+	.long	0x2e8be	| map rows
+	.long	0x2e8c2	| map rows
+	.long	0x2e8c6	| map rows
+	.long	0x2e8ca	| map rows
+	.long	0x2e8ce	| map rows
+	.long	0x2e8d2	| map rows
+	.long	0x2e8d6	| map rows
+	.long	0x2e8da	| map rows
+	.long	0x2e8de	| map rows
+	.long	0x2e8e2	| map rows
+	.long	0x2e8e6	| map rows
+	.long	0x2e8ea	| map rows
+	.long	0x2e8ee	| map rows
+	.long	0x2e8f2	| map rows
+	.long	0x2e8f6	| map rows
+	.long	0x2e8fa	| map rows
+	.long	0x2e8fe	| map rows
+	.long	0x2e902	| map rows
+	.long	0x2e906	| map rows
+	.long	0x2e90a	| map rows
+	.long	0x2e90e	| map rows
+	.long	0x2e912	| map rows
+	.long	0x2e916	| map rows
+	.long	0x2e91a	| map rows
+	.long	0x2e91e	| map rows
+	.long	0x2e922	| map rows
+	.long	0x2e926	| map rows
+	.long	0x2e92a	| map rows
+	.long	0x2e92e	| map rows
+	.long	0x2e932	| map rows
+	.long	0x2e936	| map rows
+	.long	0x2e93a	| map rows
+	.long	0x2e93e	| map rows
+	.long	0x2e942	| map rows
+	.long	0x2e946	| map rows
+	.long	0x2e94a	| map rows
+	.long	0x2e94e	| map rows
+	.long	0x2e952	| map rows
+	.long	0x2e956	| map rows
+	.long	0x2e95a	| map rows
+	.long	0x2e95e	| map rows
+	.long	0x2e962	| map rows
+	.long	0x2e966	| map rows
+	.long	0x2e96a	| map rows
+	.long	0x2e96e	| map rows
+	.long	0x2e972	| map rows
+	.long	0x2e976	| map rows
+	.long	0x2e97a	| map rows
+	.long	0x2e97e	| map rows
+	.long	0x2e982	| map rows
+	.long	0x2e986	| map rows
+	.long	0x2e98a	| map rows
+	.long	0x2e98e	| map rows
+	.long	0x2e992	| map rows
+	.long	0x2e996	| map rows
+	.long	0x2e99a	| map rows
+	.long	0x2e99e	| map rows
+	.long	0x2e9a2	| map rows
+	.long	0x2e9a6	| map rows
+	.long	0x2e9aa	| map rows
+	.long	0x2e9ae	| map rows
+	.long	0x2e9b2	| map rows
+	.long	0x2e9b6	| map rows
+	.long	0x2e9ba	| map rows
+	.long	0x2e9be	| map rows
+	.long	0x2e9c2	| map rows
+	.long	0x2e9c6	| map rows
+	.long	0x2e9ca	| map rows
+	.long	0x2e9ce	| map rows
+	.long	0x2e9d2	| map rows
+	.long	0x2e9d6	| map rows
+	.long	0x2e9da	| map rows
+	.long	0x2e9de	| map rows
+	.long	0x2e9e2	| map rows
+	.long	0x2e9e6	| map rows
+	.long	0x2e9ea	| map rows
+	.long	0x2e9ee	| map rows
+	.long	0x2e9f2	| map rows
+	.long	0x2e9f6	| map rows
+	.long	0x2e9fa	| map rows
+	.long	0x2ea00	| map pieces
+	.long	0x2ea04	| map pieces
+	.long	0x2ea08	| map pieces
+	.long	0x2ea0c	| map pieces
+	.long	0x2ea10	| map pieces
+	.long	0x2ea14	| map pieces
+	.long	0x2ea18	| map pieces
+	.long	0x2ff16	| lb_80000
+	.long	0x2ff1c	| lb_80080
 	.long	0x2ff30	| lb_87a28
 	.long	0x2ff36	| lb_87a48
 	.long	0x2ff48	| lb_87a28
 	.long	0x2ff4e	| lb_87a48
+	.long	0x2ff66	| lb_87a28
+	.long	0x2ff6c	| lb_87a48
+	.long	0x2ff84	| lb_87a28
+	.long	0x2ff8a	| lb_87a48
+	.long	0x2ffa2	| lb_87a28
+	.long	0x2ffa8	| lb_87a48
 	.long	0x2ffc0	| lb_80000
 	.long	0x2ffca	| lb_80080
 	.long	0
@@ -1729,6 +4272,18 @@ ram_relocs:
 	.long	0x0039a	| EXT_400012
 	.long	0x003a2	| EXT_400000
 	.long	0x003a8	| EXT_401ffe
+	.long	0x003c8	| EXT_f60001
+	.long	0x003d0	| EXT_b00000
+	.long	0x003d6	| EXT_b007fe
+	.long	0x003ee	| EXT_b00000
+	.long	0x003fc	| EXT_f60001
+	.long	0x00406	| EXT_b00000
+	.long	0x0040c	| EXT_a00000
+	.long	0x00412	| EXT_a01ffe
+	.long	0x0042e	| EXT_f60001
+	.long	0x00436	| EXT_a03000
+	.long	0x0043c	| EXT_a03ffe
+	.long	0x0045a	| EXT_f60001
 	.long	0x0046e	| EXT_840000
 	.long	0x0047a	| EXT_860000
 	.long	0x00482	| EXT_860000
@@ -1792,6 +4347,11 @@ ram_relocs:
 	.long	0x007ca	| EXT_880000
 	.long	0x007da	| EXT_880000
 	.long	0x0088e	| EXT_880000
+	.long	0x008c2	| EXT_880000
+	.long	0x00930	| EXT_880000
+	.long	0x0093c	| EXT_880000
+	.long	0x00966	| EXT_880000
+	.long	0x00996	| EXT_880000
 	.long	0x009b4	| EXT_860000
 	.long	0x009ba	| EXT_880000
 	.long	0x009c6	| EXT_a03d00
@@ -1819,6 +4379,8 @@ ram_relocs:
 	.long	0x00bd0	| EXT_400000
 	.long	0x00bd6	| EXT_f60000
 	.long	0x00be2	| EXT_400000
+	.long	0x00bf8	| EXT_880000
+	.long	0x00c00	| EXT_f60001
 	.long	0x00e26	| #EXT_b00000
 	.long	0x00e3c	| #EXT_b00008
 	.long	0x00e52	| #EXT_b00010
@@ -4124,6 +6686,7 @@ ram_relocs:
 	.long	0x28dec	| EXT_400016
 	.long	0x28df2	| EXT_400016
 	.long	0x28dfa	| EXT_4003f0
+	.long	0x28e14	| EXT_400436
 	.long	0x28e60	| EXT_40041e
 	.long	0x28e80	| EXT_40041e
 	.long	0x28ed6	| EXT_40041e
@@ -4132,6 +6695,8 @@ ram_relocs:
 	.long	0x28f8e	| EXT_40041c
 	.long	0x28fba	| EXT_40041c
 	.long	0x28fcc	| EXT_40041c
+	.long	0x28ff2	| EXT_400434
+	.long	0x29002	| EXT_400434
 	.long	0x29ce2	| #EXT_400666
 	.long	0x29ce8	| #EXT_400668
 	.long	0x29cee	| EXT_400696

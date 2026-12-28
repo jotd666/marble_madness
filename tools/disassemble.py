@@ -68,7 +68,7 @@ IMM_NUMBERS = {
     0x2A91A,    # MOVE.L #$00F00000,$C(A2): coordinate (16.16 fixed point: 240.0), not the EEPROM
 }
 # pointers in data: (address, number of consecutive longs), reviewed by hand.
-# The ROM stays at address 0: only the pointers to RAM/hardware are listed.
+# Mostly pointers to RAM/hardware: the ones to the ROM are in data_pointers.py.
 # Every run of longs of the data areas with a RAM/hardware value was looked
 # at: 4 tables, read by code that dereferences the values:
 # - 0x1EFF6: pointers to the object structures (90), 0x24AC6: 4 more
@@ -79,7 +79,8 @@ IMM_NUMBERS = {
 # slapstic banks) or immediates
 # BIOS: same as Road Blasters (table 0x1D8, menu pointers 0x7932, text
 # records with a string in RAM)
-DATA_POINTERS = [(0x001D8, 7), (0x07932, 8),
+DATA_POINTERS = [(0x001D8, 7), (0x00C0A, 48),   # 0xC0A: records of the ROM/RAM test messages
+                  (0x07932, 8),
                  (0x1EFF6, 90), (0x24AC6, 4),      # objects (marbles, enemies...) in the program RAM
                  (0x20534, 262), (0x24694, 192)] + \
     [(a, 1) for a in (0x061A8, 0x061D8, 0x061FC, 0x0637C, 0x06388, 0x06496, 0x06682, 0x0668E, 0x0669A, 0x066C4,
@@ -117,6 +118,11 @@ def trace(seeds):
                     p += 2
                 switches[a] = (base, tab)
                 todo += [(x, a) for x in tab]
+            # BIOS hardware tests (no RAM => no stack): the return address is in
+            # a register: LEA lb_x.L,An / BRA routine, which ends with JMP (An)
+            m = re.match(r"lea\s+\$([0-9a-f]+)\.l, A[4-6]", t)
+            if m and dis(a + n)[1].split()[0].split(".")[0] in ("bra", "jmp"):
+                todo.append((int(m.group(1), 16), a))
             if mn in ("jmp", "bra", "rts", "rte", "rtr", "stop"):
                 break
             a += n
@@ -134,6 +140,8 @@ if args:
     seeds |= {int(x.split()[0], 16) for x in open(args[0])}
 if len(args) > 1:
     seeds |= {int(x.split()[1], 16) for x in open(args[1])}
+# routines that nothing calls, found by reading the data left between routines
+seeds |= {0x00BF2, 0x01E3E, 0x1286E, 0x28E00, 0x28FDE, 0x2FF10, 0x2FF5E, 0x2FF7C, 0x2FF9A}
 code, switches = trace({s for s in seeds if incode(s)})
 
 ###########################################################################
