@@ -35,6 +35,15 @@ BLACK_ENTRY = 0x200
 # merged colours: largest difference (/255) if there's a choice
 MAX_DIFFERENCE = 25
 
+# colours the game changes when a marble reaches the goal (races 2 to 6):
+# entries 0x250-0x257, player 1 & player 2 (records 0x209A4 & 0x209B6 of the
+# program ROM). The ones of the 1st race are in palettes.npz
+GOAL_ENTRY = 0x250
+GOAL_COLORS = [
+    [0x444F, 0x444F, 0x644F, 0x844F, 0xF44F, 0xCBBF, 0xFBBF, 0xFFFF],
+    [0x4F00, 0x4F00, 0x6F00, 0x8F00, 0xFF00, 0xCFBB, 0xFFBB, 0xFFFF],
+]
+
 LEVELS = np.array([0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17])
 def rgb(w):
     """IRGB 4444 (intensity * component) => 8 bits per component"""
@@ -44,6 +53,14 @@ def rgb(w):
 
 def make(c, z, nb):
     w, P = z["weight_%d" % c].astype(float), z["palette_%d" % c]
+    if 1 <= c <= 5:
+        # same states, with the goal reached
+        states = [P]
+        for colors in GOAL_COLORS:
+            g = P.copy()
+            g[:, GOAL_ENTRY - 0x100:GOAL_ENTRY - 0x100 + 8] = colors
+            states.append(g)
+        P = np.concatenate(states)
     # perceptual-ish: green counts more
     C = rgb(P) * np.array([0.9, 1.2, 0.7])          # palettes x entries x 3
     entries = list(range(0x000, 0x080)) + list(range(0x100, 0x180))     # (+0x100)

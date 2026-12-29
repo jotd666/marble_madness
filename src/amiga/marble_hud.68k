@@ -9,12 +9,12 @@
 * registers), changed by the copper for each row of characters. A "segment"
 * (8 characters of a row, in a sprite) gets the colours it needs: the arcade
 * pens of its characters are collected, the ones with the same colour are
-* shared, and if there are still more than 3 colours the closest ones are
-* merged
+* shared if there are more than 3 pens, and if there are still more than 3
+* colours the closest ones are merged
 *
 * segments are drawn when their characters change (comparison with the last
 * frame). Colour changes only update the copper list, except when 2 merged
-* pens don't have the same colour anymore
+* pens don't have the same colour anymore (not done for the pens which flash)
 *
 * the sprites are double buffered, with the screens: a segment that changes
 * is drawn in both sets (hud_seg_dirty: 1 bit per set)
@@ -22,9 +22,16 @@
 
 * segment data
 HS_USED = 0				| .l arcade pens used by the characters (bit mask)
-HS_MERGED = 4			| .l those which share the register of another one
+HS_MERGED = 4			| .l those which share a register
 HS_SOURCES = 8			| .b x3 arcade pen shown by sprite pens 1-3, -1: none
 HS_SIZEOF = 12
+
+* pens 3 of palettes 2 & 3: the time of each player flashes when it's low.
+* The game changes them often, one by one: the choice of the colours of the
+* segments is done with their normal colours, else the characters would have
+* to be drawn again at each step (and the background or the outline of the
+* time could flash too, as it has 4 colours)
+HUD_FLASHING_PENS = (1<<11)+(1<<15)
 
 	.text
 
@@ -182,6 +189,9 @@ update_hud:
 	move.w	(a0)+,d2
 	cmp.w	(a1)+,d2
 	jeq		1f
+	move.l	#HUD_FLASHING_PENS,d3
+	btst	d0,d3
+	jne		1f						| flashing: keep the normal colour
 	move.w	d2,(-2,a1)
 	bset	d0,d5
 	addq.w	#1,d1
@@ -196,12 +206,27 @@ update_hud:
 	* (more than 4 changes: another palette, all the segments)
 	cmp.w	#5,d1
 	scc		d4
+	jcs		22f
+	* another palette: the flashing pens have their normal colours
+	move.l	palette_base,a0
+	move.w	(2*11,a0),hud_palette_shadow+2*11
+	move.w	(2*15,a0),hud_palette_shadow+2*15
+	or.l	#HUD_FLASHING_PENS,d5
+	jra		21f
+22:
+	* these pens may have never been merged
+	move.l	hud_all_merged,d0
+	and.l	d5,d0
+	jeq		2f
+21:
+	clr.l	hud_all_merged			| updated below
 	lea		hud_segments,a0
 	lea		hud_seg_dirty,a1
 	move.w	#HUD_SEGMENTS-1,d0
 3:
 	move.l	(HS_MERGED,a0),d1
 	or.l	(HS_MERGED+HUD_SEGMENTS*HS_SIZEOF,a0),d1
+	or.l	d1,hud_all_merged
 	tst.b	d4
 	jeq		4f
 	move.l	(HS_USED,a0),d1
@@ -379,16 +404,43 @@ draw_hud_segment:
 5:
 	dbf		d1,4b
 	dbf		d5,2b
+	move.l	(HS_USED,a4),d5			| previous ones
 	move.l	d4,(HS_USED,a4)
 	clr.l	(HS_MERGED,a4)
 	move.b	#-1,(HS_SOURCES,a4)
 	move.w	#-1,(HS_SOURCES+1,a4)
+	tst.l	d4
+	jne		60f
+	* only spaces: clear, if it's not already empty
+	tst.l	d5
+	jeq		63f
+	moveq	#8*16/4-1,d0
+61:
+	clr.l	(a5)+
+	dbf		d0,61b
+63:
+	movem.l	(a7)+,d0-d7/a0-a6
+	rts
+60:
 
 	*** different colours: hud_colors: colour.w, pen.b, weight.b
 	*** hud_pen_color: number of the colour of each pen
 	lea		hud_pen_color,a2
 	lea		hud_colors,a3
 	lea		hud_palette_shadow,a6
+	* up to 3 pens: 1 register for each one, even if some of them have the same
+	* colour now (cycling colours: they would have to be separated later)
+	move.l	d4,d2
+	moveq	#3-1,d1
+62:
+	move.l	d2,d0
+	jeq		64f
+	subq.l	#1,d0
+	and.l	d0,d2					| clears the lowest pen
+	dbf		d1,62b
+	tst.l	d2
+64:
+	seq		d2						| not zero: up to 3 pens
 	moveq	#0,d5					| number of colours
 	moveq	#0,d3					| pen
 6:
@@ -410,6 +462,10 @@ draw_hud_segment:
 	jeq		9f
 	addq.w	#1,d1
 81:
+	tst.b	d2
+	jeq		82f
+	move.w	d5,d1
+82:
 	cmp.w	d5,d1
 	jne		80b
 	* new one
@@ -496,11 +552,16 @@ draw_hud_segment:
 	cmp.b	(2,a3,d0.w*4),d3
 	jeq		22f
 	bset	d3,d2
+	* the pen which has the register too: if it changes, they don't have the
+	* same colour anymore
+	move.b	(2,a3,d0.w*4),d0
+	bset	d0,d2
 22:
 	addq.w	#1,d3
 	cmp.w	#32,d3
 	jne		21b
 	move.l	d2,(HS_MERGED,a4)
+	or.l	d2,hud_all_merged
 	moveq	#0,d0
 	jra		24f
 23:
@@ -552,6 +613,18 @@ draw_hud_segment:
 	cmp.w	#4,d6
 	jne		31b
 	* lines
+	move.l	d4,d3
+	or.l	d5,d3
+	jne		36f
+	* nothing to show (space)
+	.set	line_off,0
+	.rept	8
+	clr.b	(line_off,a5)
+	clr.b	(line_off+8,a5)
+	.set	line_off,line_off+16
+	.endr
+	jra		35f
+36:
 	and.w	#HUD_NB_CHARACTERS-1,d0
 	lsl.w	#4,d0
 	lea		hud_alpha_rows,a3
@@ -598,6 +671,7 @@ draw_hud_segment:
 	move.b	d3,(8,a0)
 	lea		(16,a0),a0
 	dbf		d6,34b
+35:
 	addq.w	#1,a5
 	dbf		d7,30b
 	movem.l	(a7)+,d0-d7/a0-a6
@@ -694,6 +768,8 @@ show_hud:
 1:
 	moveq	#NB_HUD_SPRITES-1,d6
 2:
+	tst.l	(HS_USED,a1)
+	jeq		5f						| nothing in this segment (most of them)
 	lea		(HS_SOURCES,a1),a0
 	moveq	#3-1,d2
 3:
@@ -711,6 +787,7 @@ show_hud:
 	addq.w	#2,a2
 	addq.w	#4,a5
 	dbf		d2,3b
+6:
 	lea		(HS_SIZEOF,a1),a1
 	dbf		d6,2b
 	lea		(CB_SIZEOF-NB_HUD_SPRITES*3*4,a5),a5
@@ -718,6 +795,10 @@ show_hud:
 99:
 	move.l	(a7)+,a4
 	rts
+5:
+	addq.w	#3*2,a2
+	lea		(3*4,a5),a5
+	jra		6b
 
 * < D1.W: IRGB, A6: component_table
 * > D1.W: 12-bit colour
@@ -760,6 +841,10 @@ hud_buffer:
 * last set of sprites shown
 hud_last_shown:
 	.word	0
+* pens merged in at least one segment (can have more: only updated when the
+* palette changes)
+hud_all_merged:
+	.long	0
 hud_scan_half:
 	.byte	0
 	.align	2

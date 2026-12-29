@@ -9,12 +9,16 @@
 *   screen scrolls. The arcade game never scrolls horizontally
 * - playfield: the visible part of the arcade tilemap is compared to a copy
 *   once per frame. Rows that changed (or scrolled in) are then compared to
-*   what was drawn in each buffer, the CPU draws the tiles that changed
+*   what was drawn in each buffer, the CPU draws the tiles that changed.
+*   Whole new rows: drawn in the restore buffer, then copied by the blitter
 * - motion objects: the arcade list is walked at each frame. Only the
 *   objects that moved/changed since the last time THIS buffer was drawn
 *   are erased and drawn again, with the objects they touch (see
 *   build_objects). 1 interleaved cookie-cut blit per object, in the
 *   blitter interrupt chain
+* - groups: the arcade objects are 8 pixels wide. The ones that make a
+*   picture (bob_groups.68k, made by tools/make_groups.py) are drawn as 1
+*   object (find_group)
 * - masks: the arcade priority bit is only used by objects made of pen 1:
 *   they show the playfield again, over the marbles that go behind walls.
 *   Same blit, but the source is the restore buffer
@@ -29,6 +33,9 @@
 *
 * 68020+ only (AGA)
 *****************************************************************
+
+* 1: objects grouped horizontally, 0: 1 blit per 8 pixels column
+OPT_BOB_GROUPS = 1
 
 PLANE_BYTES = 44					| 352 pixels (32-bit fetch)
 WINDOW_WIDTH = PLANE_BYTES*8
@@ -61,6 +68,7 @@ LY_SIZEOF = 34
 * object list
 RC_CODE = 0				| .w
 RC_ATTR = 2				| .w bit 15: flip, bit 14: mask, bits 0-3: height-1 (tiles)
+						| group: bits 5-12: number, bits 0-3: 0
 RC_Y = 4				| .w map line
 RC_X = 6				| .w
 RC_WIN = 8				| .w window number if it was clipped, else 0
@@ -77,14 +85,33 @@ RC_OFFSET2 = 30			| .w
 RC_SIZEOF = 32
 ATTR_FLIP = 15
 ATTR_MASK = 14
+ATTR_GROUP_MASK = 0x1FE0
 
 * frame entry: one per visible object, in drawing order
 FE_RECORD = 0			| .l
 FE_REDRAW = 4			| .w
 FE_WX = 6				| .w position in the window
 FE_WY = 8				| .w
-FE_H = 10				| .w height in lines (width: always 8 pixels)
-FE_SIZEOF = 12
+FE_H = 10				| .w height in lines
+FE_W = 12				| .w width in pixels (8, or more for a group)
+FE_SIZEOF = 14
+
+* group (bob_groups.68k)
+GR_CODE = 0				| .w tile code of the first column
+GR_COUNT = 2			| .w columns
+GR_HEIGHT = 4			| .w lines
+GR_WORDS = 6			| .w width of the bob
+GR_COLUMNS = 8			| .l
+GR_BOB = 12				| .w group which has the bob: 0: this one, else the full picture
+						|    (this one is the same without the last columns)
+GR_SKIP = 14			| .w first line in this bob
+GR_SIZEOF = 16			| (find_group, RC_ATTR: bits 5-12 / 2 = offset)
+* column of a group
+CL_CODE = 0				| .w code - code of the first column
+CL_Y = 2				| .w y word - y word of the first column (bits 5-13)
+CL_HEIGHT = 4			| .w height-1 (tiles)
+CL_TOP = 6				| .w first line in the group
+CL_SIZEOF = 8
 
 NB_OBJECTS = 64			| entries of the arcade list
 MAX_LIST_LENGTH = 0x38	| (arcade hardware limit)
@@ -103,7 +130,9 @@ JOB_MASKS = 20			| .l first & last word masks
 JOB_ABMOD = 24			| .w
 JOB_CDMOD = 26			| .w
 JOB_SIZEOF = 32
-MAX_JOBS = NB_OBJECTS*4+4
+* playfield rows copied in 1 blit (OCS bltsize: 1024 lines)
+MAX_COPIED_ROWS = 16
+MAX_JOBS = NB_OBJECTS*4+4+VISIBLE_ROWS
 
 * object cache: hash table, key => bob address (chip)
 * key: code, attributes
@@ -384,6 +413,8 @@ flush_bob_cache:
 *   is started anyway
 *****************************************************************
 MAX_START_DELAY = 5
+* a complete frame is shown anyway after this number of late interrupts
+MAX_LATE_SWAPS = 3
 
 * bottom of the screen, first thing (before the game interrupt): the last
 * complete frame is shown. The copper list can only be changed before the
@@ -402,8 +433,17 @@ render_swap:
 	tst.b	r_shown
 	jne		1f
 	jbsr	beam_line
+	move.w	d0,r_swap_line
 	cmp.w	display_end_line,d0
+	jcc		3f
+	* wrong line: wait for the next interrupt, but not forever: the copper list
+	* only changes here, so if it's the cause nothing else can repair it
+	addq.w	#1,r_late_swaps
+	cmp.w	#MAX_LATE_SWAPS,r_late_swaps
 	jcs		1f
+	addq.w	#1,r_forced_swaps
+3:
+	clr.w	r_late_swaps
 	jbsr	show_built_buffer
 	move.w	r_vbl_count,r_shown_vbl
 	st.b	r_shown
@@ -699,6 +739,37 @@ update_playfield:
 	* another row was there
 	move.w	d4,(a1,d6.w*2)
 	bclr	d1,(a0)
+	tst.w	(LY_IS_SCREEN,a4)
+	jeq		41f
+	* screen: the restore buffer is up to date, copy the row
+	move.w	d4,d0
+	lsl.w	#7,d0
+	lea		vram_shadow,a2
+	add.w	d0,a2
+	moveq	#MAP_COLUMNS/2-1,d0
+31:
+	move.l	(a2)+,(a3)+
+	dbf		d0,31b
+	* the objects of this row must be drawn again
+	lea		touched_cells,a0
+	moveq	#-1,d0
+	move.l	d0,(a0,d6.w*8)
+	move.l	d0,(4,a0,d6.w*8)
+	* 1 blit for contiguous rows
+	move.w	r_copy_count,d0
+	jeq		32f
+	cmp.w	#MAX_COPIED_ROWS,d0
+	jeq		32f
+	add.w	r_copy_row,d0
+	cmp.w	d0,d6
+	jeq		33f
+32:
+	jbsr	copy_rows
+	move.w	d6,r_copy_row
+33:
+	addq.w	#1,r_copy_count
+	jra		9f
+41:
 	move.l	a3,a0
 	moveq	#MAP_COLUMNS/2-1,d0
 4:
@@ -743,6 +814,22 @@ update_playfield:
 	addq.w	#1,d4
 	and.w	#63,d4
 	dbf		d7,3b
+	* (last ones, falls through)
+
+* copies the pending rows from the restore buffer
+* < A4: screen, r_copy_row: first ring row, r_copy_count
+* trashes D0-D1/A0/A5
+copy_rows:
+	move.w	r_copy_count,d1
+	jeq		0f
+	clr.w	r_copy_count
+	move.w	r_copy_row,d0
+	lsl.w	#3,d0
+	move.l	(mulLROW_STRIDE_table,d0.w*4),d0
+	mulu	#(8*NB_PLAYFIELD_PLANES)<<6,d1
+	add.w	#MAP_COLUMNS/2,d1		| bltsize: 1 word = 2 tiles
+	jra		add_erase_job
+0:
 	rts
 
 * < D1.W: tile word, D5.W: column, D6.W: ring row, A4: layer
@@ -977,9 +1064,25 @@ build_objects:
 	cmp.w	(a2,d0.w*2),d4
 	jeq		20f						| end of the list
 	move.w	d4,(a2,d0.w*2)
+	move.w	d0,a5					| its link gives the next entry
 	move.w	(0x80,a6,d0.w*2),d1		| code
 	cmp.w	#-1,d1
 	jeq		19f
+	move.w	#8,(FE_W,a0)
+	.ifne	OPT_BOB_GROUPS
+	* first column of a group?
+	clr.w	r_group_attr
+	move.w	#0x7FF,d2
+	and.w	d1,d2
+	lea		bob_group_index,a3
+	moveq	#0,d3
+	move.b	(a3,d2.w),d3
+	jeq		6f
+	jbsr	find_group				| > r_group_attr, D4: height, D5: arcade line, A5
+	tst.w	r_group_attr
+	jne		4f
+6:
+	.endif
 	* y
 	move.w	(a6,d0.w*2),d2
 	moveq	#15,d4
@@ -991,6 +1094,7 @@ build_objects:
 	neg.w	d5
 	add.w	#256,d5
 	sub.w	d4,d5
+4:
 	and.w	#0x1FF,d5
 	cmp.w	#SCREEN_LINES,d5
 	jcs		7f
@@ -1014,6 +1118,14 @@ build_objects:
 	st		d3
 9:
 	* x
+	.ifne	OPT_BOB_GROUPS
+	move.w	r_group_attr,d2			| group: never clipped on the left or right
+	jeq		12f
+	move.w	r_group_x,d5
+	jra		11f
+12:
+	move.w	(a6,d0.w*2),d2
+	.endif
 	move.w	(0x100,a6,d0.w*2),d4
 	and.w	#0x800F,d2
 	tst.w	d4
@@ -1078,7 +1190,7 @@ build_objects:
 	move.w	d4,(FE_REDRAW,a0)
 	lea		(FE_SIZEOF,a0),a0
 19:
-	move.w	(0x180,a6,d0.w*2),d0	| next one
+	move.w	(0x180,a6,a5.w*2),d0	| next one
 	and.w	#NB_OBJECTS-1,d0
 	subq.w	#1,r_list_count
 	jne		5b
@@ -1118,6 +1230,139 @@ build_objects:
 	cmp.l	r_entries_end,a0
 	jne		30b
 	rts
+
+	.ifne	OPT_BOB_GROUPS
+* are this entry and the next ones a group? The game writes the columns of a
+* picture one after the other, in the same order if it's mirrored (then from
+* the right to the left): lb_1a8d2. The whole group must be inside the screen
+* horizontally, else the columns are drawn one by one
+* < D0.W: entry, D1.W: code, D3.W: first group with this tile code
+* < A2: object_marks, A6: object list, A0: frame entry
+* > r_group_attr: 0: no group, else RC_ATTR
+* > r_group_x, D4: height (lines), D5: arcade line (9 bits), A5: last entry,
+*   FE_W. The entries of the group are marked, r_list_count is updated
+* trashes D2-D3/A3
+find_group:
+	movem.l	d0/d6-d7/a0-a2/a4,-(a7)
+	lsl.w	#4,d3					| * GR_SIZEOF
+	lea		bob_groups,a3
+	add.w	d3,a3
+	tst.w	(0x100,a6,d0.w*2)
+	jmi		90f						| mask
+1:
+	* the columns
+	move.l	(GR_COLUMNS,a3),a1
+	move.w	(GR_COUNT,a3),d7
+	cmp.w	r_list_count,d7
+	jcc		80f
+	move.w	(2,a7),d0				| (D0) first entry
+	move.w	(a6,d0.w*2),d2			| first y word
+	move.w	(0x100,a6,d0.w*2),d3	| x word
+	and.w	#0x3FE0,d3
+	moveq	#15,d4
+	and.w	d2,d4
+	cmp.w	(CL_HEIGHT,a1),d4
+	jne		80f
+	subq.w	#2,d7					| other columns-1
+2:
+	move.w	(0x180,a6,d0.w*2),d0
+	and.w	#NB_OBJECTS-1,d0
+	move.w	(a2,d0.w*2),d4
+	cmp.w	r_stamp,d4
+	jeq		80f						| end of the list
+	lea		(CL_SIZEOF,a1),a1
+	* code
+	move.w	(CL_CODE,a1),d4
+	add.w	d1,d4
+	cmp.w	(0x80,a6,d0.w*2),d4
+	jne		80f
+	* y, height, same direction
+	move.w	(CL_Y,a1),d4
+	add.w	d2,d4
+	and.w	#0x3FE0,d4
+	or.w	(CL_HEIGHT,a1),d4
+	move.w	(a6,d0.w*2),d5
+	eor.w	d2,d5
+	jmi		80f
+	move.w	(a6,d0.w*2),d5
+	and.w	#0x3FEF,d5
+	cmp.w	d5,d4
+	jne		80f
+	* x: 8 pixels further
+	move.w	#0x100,d4
+	tst.w	d2
+	jpl		3f
+	neg.w	d4
+3:
+	add.w	d4,d3
+	move.w	(0x100,a6,d0.w*2),d4
+	and.w	#0xBFE0,d4				| (and not a mask)
+	cmp.w	d3,d4
+	jne		80f
+	dbf		d7,2b
+	* position of the left side
+	move.w	(GR_COUNT,a3),d7
+	lsl.w	#3,d7					| width
+	move.w	(2,a7),d0
+	move.w	(0x100,a6,d0.w*2),d3
+	lsr.w	#5,d3
+	and.w	#0x1FF,d3
+	tst.w	d2
+	jpl		4f
+	tst.w	(GR_BOB,a3)				| mirrored part: the bob starts with the
+	jne		80f						| missing columns, not handled
+	addq.w	#8,d3
+	sub.w	d7,d3
+	jmi		80f
+4:
+	move.w	d3,d4
+	add.w	d7,d4
+	cmp.w	#SCREEN_WIDTH,d4
+	jhi		80f
+	* found
+	move.w	d3,r_group_x
+	move.w	d7,(FE_W,a0)
+	move.w	(GR_COUNT,a3),d7
+	subq.w	#1,d7
+	sub.w	d7,r_list_count
+	move.w	r_stamp,d4
+	subq.w	#1,d7
+5:
+	move.w	(0x180,a6,d0.w*2),d0
+	and.w	#NB_OBJECTS-1,d0
+	move.w	d4,(a2,d0.w*2)
+	dbf		d7,5b
+	move.w	d0,a5					| last entry
+	* first line: the one of the first column - its line in the group
+	move.l	(GR_COLUMNS,a3),a1
+	move.w	#256-8,d5
+	move.w	(CL_HEIGHT,a1),d4
+	lsl.w	#3,d4
+	sub.w	d4,d5
+	sub.w	(CL_TOP,a1),d5
+	move.w	d2,d4
+	lsr.w	#5,d4
+	sub.w	d4,d5
+	move.w	(GR_HEIGHT,a3),d4
+	* attributes: direction, group number
+	and.w	#0x8000,d2
+	move.l	a3,d3
+	sub.l	#bob_groups,d3
+	add.w	d3,d3					| number * GR_SIZEOF * 2: bits 5-12
+	or.w	d3,d2
+	move.w	d2,r_group_attr
+	jra		90f
+80:
+	* other group with the same first column?
+	lea		(GR_SIZEOF,a3),a3
+	move.w	#0x7FF,d4
+	and.w	d1,d4
+	cmp.w	(GR_CODE,a3),d4
+	jeq		1b
+90:
+	movem.l	(a7)+,d0/d6-d7/a0-a2/a4
+	rts
+	.endif
 
 * copies the object rectangle from the restore buffer
 * < A1: record, A4: screen
@@ -1197,7 +1442,8 @@ draw_object:
 	* visible rectangle in the window, in cells
 	move.w	(FE_WX,a0),d0
 	move.w	d0,d1
-	addq.w	#7,d1
+	add.w	(FE_W,a0),d1
+	subq.w	#1,d1
 	tst.w	d0
 	jpl		0f
 	moveq	#0,d0
@@ -1280,19 +1526,45 @@ add_object_jobs:
 	rts
 1:
 	move.w	d0,(JOB_KIND,a5)
-	* the object is 1 word wide in the cache (8 pixels + 8 empty ones)
+	* width in the cache: whole words (8 pixels + 8 empty ones, or a group)
 	move.w	(FE_WX,a0),d0
 	moveq	#15,d3
 	and.w	d0,d3					| shift
 	asr.w	#4,d0					| first window word (-1: clipped on the left)
-	moveq	#1,d6					| words to blit
+	move.w	#1,r_bob_words
+	move.w	(FE_H,a0),r_bob_lines
+	clr.w	r_bob_skip
+	.ifne	OPT_BOB_GROUPS
+	move.w	#ATTR_GROUP_MASK,d1
+	and.w	(RC_ATTR,a1),d1
+	jeq		0f
+	lsr.w	#1,d1
+	lea		bob_groups,a2
+	add.w	d1,a2
+	move.w	(GR_WORDS,a2),r_bob_words
+	move.w	(GR_BOB,a2),d1
+	jeq		0f
+	move.w	(GR_SKIP,a2),r_bob_skip
+	lsl.w	#4,d1					| * GR_SIZEOF
+	lea		bob_groups+GR_HEIGHT,a2
+	move.w	(a2,d1.w),r_bob_lines
+0:
+	.endif
+	moveq	#15,d1
+	add.w	(FE_W,a0),d1
+	move.w	d1,d6
+	lsr.w	#4,d6					| words used in the bob
+	add.w	d3,d1
+	lsr.w	#4,d1					| words to blit: the same, or 1 more
 	move.l	#-1,(JOB_MASKS,a5)
-	clr.w	(JOB_ABMOD,a5)
-	cmp.w	#8,d3
-	jls		2f
-	moveq	#2,d6
+	move.w	r_bob_words,d2
+	sub.w	d1,d2
+	add.w	d2,d2
+	move.w	d2,(JOB_ABMOD,a5)
+	cmp.w	d6,d1
+	jeq		2f
+	move.w	d1,d6
 	clr.w	(JOB_MASKS+2,a5)		| last one only receives shifted pixels
-	move.w	#-2,(JOB_ABMOD,a5)
 	tst.w	d0
 	jpl		2f
 	* clipped on the left: the first word is before the window (unchanged),
@@ -1333,12 +1605,14 @@ add_object_jobs:
 	move.w	d3,d4
 6:
 	* source
-	moveq	#NB_PLAYFIELD_PLANES*2,d3	| bytes per line
+	moveq	#NB_PLAYFIELD_PLANES*2,d3
+	mulu	r_bob_words,d3			| bytes per line
+	add.w	r_bob_skip,d7
 	mulu	d3,d7
 	move.l	a3,a2
 	add.l	d7,a2
 	move.l	a2,(JOB_BOB,a5)
-	move.w	(FE_H,a0),d2
+	move.w	r_bob_lines,d2
 	mulu	d3,d2					| the mask is after the bob
 	add.l	d2,a2
 	cmp.w	#KIND_SHADOW,(JOB_KIND,a5)
@@ -1438,8 +1712,8 @@ set_job_destination:
 
 *****************************************************************
 * object cache
-* bob: 1 word wide, interleaved planes, then mask (repeated for each plane:
-* the object is drawn in 1 blit)
+* bob: 1 word wide (more for a group), interleaved planes, then mask (repeated
+* for each plane: the object is drawn in 1 blit)
 *****************************************************************
 
 * < A1: record
@@ -1450,6 +1724,20 @@ set_job_destination:
 get_bob:
 	movem.l	d1-d2/a0,-(a7)
 	move.w	(RC_ATTR,a1),d0
+	.ifne	OPT_BOB_GROUPS
+	move.w	#ATTR_GROUP_MASK,d1
+	and.w	d0,d1
+	jeq		5f
+	* part of a bigger picture: same bob
+	lsr.w	#1,d1
+	lea		bob_groups+GR_BOB,a0
+	move.w	(a0,d1.w),d1
+	jeq		5f
+	lsl.w	#5,d1
+	and.w	#0xFFFF-ATTR_GROUP_MASK,d0
+	or.w	d1,d0
+5:
+	.endif
 	swap	d0
 	move.w	(RC_CODE,a1),d0
 	bset	#16+4,d0				| (never 0)
@@ -1497,6 +1785,12 @@ get_bob:
 * < D0: key, A0: address in the hash table, A1: record
 * > A3: bob address (bit 0: only pen 1) or 0
 convert_bob:
+	.ifne	OPT_BOB_GROUPS
+	move.l	d0,d1					| (D1-D2 are saved by get_bob)
+	swap	d1
+	and.w	#ATTR_GROUP_MASK,d1
+	jne		convert_group
+	.endif
 	movem.l	d0-d7/a0-a2/a4-a6,-(a7)
 	moveq	#15,d6
 	and.w	(RC_ATTR,a1),d6
@@ -1618,6 +1912,151 @@ convert_bob:
 	movem.l	(a7)+,d0-d7/a0-a2/a4-a6
 	rts
 
+	.ifne	OPT_BOB_GROUPS
+* same thing for a group of columns
+* < D0: key, A0: address in the hash table, A1: record, D1.W: group number*32
+* > A3: bob address or 0
+convert_group:
+	movem.l	d0-d7/a0-a2/a4-a6,-(a7)
+	lsr.w	#1,d1					| number * GR_SIZEOF
+	lea		bob_groups,a2
+	add.w	d1,a2
+	* size
+	move.w	(GR_WORDS,a2),d7
+	add.w	d7,d7					| bytes per line of a plane
+	ext.l	d7
+	move.w	d7,d5
+	mulu	#NB_PLAYFIELD_PLANES,d5
+	move.w	d5,r_cg_line			| bytes per line
+	mulu	(GR_HEIGHT,a2),d5		| planes = mask size
+	move.l	d5,r_cg_size
+	sub.l	a3,a3
+	cmp.w	#MAX_BOBS,bob_count
+	jcc		90f
+	move.l	bob_cache_ptr,a4
+	lea		(a4,d5.l*2),a5
+	cmp.l	#bob_cache+BOB_CACHE_SIZE,a5
+	jls		0f
+90:
+	st.b	bob_cache_full
+	.ifne	OPT_ENABLE_LOGGING
+	addq.w	#1,nb_bob_cache_flushes
+	.endif
+	jra		99f
+0:
+	addq.w	#1,bob_count
+	move.l	a5,bob_cache_ptr
+	move.l	d0,(a0)+
+	move.l	a4,(a0)
+	move.l	a4,-(a7)
+	move.l	a4,a3
+1:
+	clr.l	(a3)+
+	cmp.l	a5,a3
+	jcs		1b
+	* mirrored: from the right to the left
+	move.w	(RC_CODE,a1),r_cg_code
+	move.w	(GR_COUNT,a2),d0
+	move.w	d0,r_cg_count
+	moveq	#1,d1
+	btst	#ATTR_FLIP-8,(RC_ATTR,a1)
+	sne		d5
+	jeq		2f
+	add.w	d0,a4
+	subq.l	#1,a4
+	moveq	#-1,d1
+2:
+	move.w	d1,r_cg_step
+	move.l	a4,r_cg_dest
+	move.l	(GR_COLUMNS,a2),a4
+	lea		spread_table,a2
+	lea		mirror_byte_table,a6
+3:
+	*** column (A4)
+	move.l	r_cg_dest,a3
+	move.w	r_cg_step,d0
+	ext.l	d0
+	add.l	d0,r_cg_dest
+	move.w	(CL_TOP,a4),d0
+	mulu	r_cg_line,d0
+	add.l	d0,a3
+	move.l	a3,a5
+	add.l	r_cg_size,a5			| mask
+	move.w	r_cg_code,d3
+	add.w	(CL_CODE,a4),d3
+	move.w	d3,d0
+	lsr.w	#2,d0
+	and.w	#0x0E00,d0				| palette (bits 11-13) * 64 * 8
+	lea		mo_pixel_tables,a1
+	add.w	d0,a1
+	and.w	#0x7FF,d3				| tile
+	lsl.w	#3,d3
+	lea		gfx_tiles+GFX_MO_OFFSET,a0
+	add.w	d3,a0
+	move.w	(CL_HEIGHT,a4),d6
+	lsl.w	#3,d6
+	addq.w	#7,d6					| lines-1
+4:
+	ADD_PLANE	0,MO_PLANE_SIZE
+	ADD_PLANE	1,MO_PLANE_SIZE
+	ADD_PLANE	2,MO_PLANE_SIZE
+	addq.w	#1,a0
+	CONVERT_MO_PIXELS
+	tst.b	d5
+	jne		10f
+	.rept	4
+	rol.l	#8,d3
+	move.b	d3,(a3)
+	add.l	d7,a3
+	.endr
+	.rept	NB_PLAYFIELD_PLANES-4
+	rol.l	#8,d4
+	move.b	d4,(a3)
+	add.l	d7,a3
+	.endr
+	.rept	4-(NB_PLAYFIELD_PLANES-4)
+	rol.l	#8,d4
+	.endr
+	.rept	NB_PLAYFIELD_PLANES
+	move.b	d4,(a5)					| mask
+	add.l	d7,a5
+	.endr
+	dbf		d6,4b
+	jra		20f
+10:
+	moveq	#0,d0
+	.rept	4
+	rol.l	#8,d3
+	move.b	d3,d0
+	move.b	(a6,d0.w),(a3)
+	add.l	d7,a3
+	.endr
+	.rept	NB_PLAYFIELD_PLANES-4
+	rol.l	#8,d4
+	move.b	d4,d0
+	move.b	(a6,d0.w),(a3)
+	add.l	d7,a3
+	.endr
+	.rept	4-(NB_PLAYFIELD_PLANES-4)
+	rol.l	#8,d4
+	.endr
+	move.b	d4,d0
+	move.b	(a6,d0.w),d0
+	.rept	NB_PLAYFIELD_PLANES
+	move.b	d0,(a5)					| mask
+	add.l	d7,a5
+	.endr
+	dbf		d6,4b
+20:
+	lea		(CL_SIZEOF,a4),a4
+	subq.w	#1,r_cg_count
+	jne		3b
+	move.l	(a7)+,a3
+99:
+	movem.l	(a7)+,d0-d7/a0-a2/a4-a6
+	rts
+	.endif
+
 * mask with other pens than 1: replaces the planes, adds the second mask
 * < A0: end of the graphics, A1: record, A3: bob, A5: end of the first mask
 * < A6: mirror_byte_table, D7.B: flip
@@ -1677,13 +2116,20 @@ convert_shadow:
 * starts the chain (blitter must be idle)
 * < A5: custom
 * trashes: D0-D1/A0-A1
+* interrupts masked: between the write of c_busy and the start of the blit,
+* render_swap (when the main loop does the rendering) would see a stalled
+* chain and start it too: 2 blits at the same time, or c_busy cleared during
+* a blit
 kick_chain:
+	move.w	sr,-(a7)
+	or.w	#0x0700,sr
 	st.b	c_busy
 	jbsr	next_blit
 	tst.w	d0
 	jne		0f
 	sf.b	c_busy
 0:
+	move.w	(a7)+,sr
 	rts
 
 * restarts the blitter chain if its interrupt got lost (seen on Vampire V4)
@@ -2207,6 +2653,11 @@ mirror_byte_table:
 	.endr
 	.align	2
 
+	.ifne	OPT_BOB_GROUPS
+	.include	"bob_groups.68k"
+	.align	2
+	.endif
+
 r_screen0:
 	.skip	LY_SIZEOF
 r_screen1:
@@ -2234,6 +2685,14 @@ r_vbl_count:
 r_vbls_since_build:
 	.word	0
 r_shown_vbl:
+	.word	0
+* raster line of the last buffer swap (or refused swap)
+r_swap_line:
+	.word	0
+* refused swaps in a row, swaps done although it was too late
+r_late_swaps:
+	.word	0
+r_forced_swaps:
 	.word	0
 r_min_interval:
 	.word	0
@@ -2263,6 +2722,38 @@ win_number:
 	.word	0
 tile_cache_count:
 	.word	0
+* bob being drawn: width, height, first line used
+r_bob_words:
+	.word	0
+r_bob_lines:
+	.word	0
+r_bob_skip:
+	.word	0
+* playfield rows to copy: first one, number (see copy_rows)
+r_copy_row:
+	.word	0
+r_copy_count:
+	.word	0
+	.ifne	OPT_BOB_GROUPS
+* find_group results
+r_group_attr:
+	.word	0
+r_group_x:
+	.word	0
+* convert_group variables
+r_cg_code:
+	.word	0
+r_cg_count:
+	.word	0
+r_cg_step:
+	.word	0
+r_cg_line:
+	.word	0
+r_cg_size:
+	.long	0
+r_cg_dest:
+	.long	0
+	.endif
 bob_count:
 	.word	0
 palette_context:

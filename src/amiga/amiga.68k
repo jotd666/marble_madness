@@ -224,12 +224,24 @@ apply_settings:
 	jeq		3f
 	st.b	cheat_used				| scores not saved
 3:
+	* difficulty: seconds given for each race
+	move.l	difficulty_option,d0
+	cmp.l	#6,d0
+	jcs		5f
+	moveq	#0,d0
+5:
+	move.b	(difficulty_levels,pc,d0.w),forced_difficulty
 	cmp.l	#NTSC_MONITOR_ID,monitor
 	jne		4f
 	st.b	ntsc_flag
 	sf.b	extra_game_interrupt	| 60Hz display: no extra interrupt
 4:
 	rts
+
+* CUSTOM5 => level of the operator settings, -1: don't change it
+difficulty_levels:
+	.byte	-1,0,1,2,3,4			| very easy ... very hard
+	.align	2
 
 * mouse movements => trackball: *16
 mouse_speeds:
@@ -605,6 +617,8 @@ osd_main_loop:
 	jeq		0f
 	jbsr	start_requested_tune
 0:
+	jbsr	check_stunned_loop
+	jbsr	force_difficulty
 	* high scores: every 64 steps, during the attract mode
 	addq.w	#1,main_loop_count
 	movem.l	d0/a0,-(a7)
@@ -617,6 +631,58 @@ osd_main_loop:
 	jbsr	save_eeprom
 1:
 	movem.l	(a7)+,d0/a0
+	rts
+
+* difficulty option: replaces the one of the operator settings (the game reads
+* them again in the attract mode, and uses them at the start of each race).
+* The EEPROM isn't changed. Preserves all registers
+RAM_OPERATOR_SETTINGS = 0x3DC		| .w bits 0-2: difficulty
+force_difficulty:
+	tst.b	forced_difficulty
+	jmi		9f
+	movem.l	d0/a0,-(a7)
+	move.l	ram_base,a0
+	moveq	#0xFFFFFFF8,d0
+	and.b	(RAM_OPERATOR_SETTINGS+1,a0),d0
+	or.b	forced_difficulty,d0
+	move.b	d0,(RAM_OPERATOR_SETTINGS+1,a0)
+	movem.l	(a7)+,d0/a0
+9:
+	rts
+
+* stops the loop of the stunned marble (0x39) when no marble is stunned: the
+* game only sends the stop command (0x3A) when the marble recovers or falls,
+* not when it leaves this state another way (acid, tube...). Called when the
+* game step is done. Preserves all registers
+STUNNED_LOOP = 0x39
+* player structure
+PLAYER_ACTIVE = 0x18			| .b
+PLAYER_STATE = 0x1A				| .b
+PLAYER_STATE_STUNNED = 1
+PLAYER_STATE_HELD = 5			| stunned too, doesn't move
+check_stunned_loop:
+	cmp.b	#STUNNED_LOOP,channel_sounds+LOOP_CHANNEL
+	jne		9f
+	movem.l	d0-d1/a0,-(a7)
+	move.l	ram_base,a0
+	lea		(RAM_PLAYER1,a0),a0
+	moveq	#2-1,d1
+0:
+	tst.b	(PLAYER_ACTIVE,a0)
+	jeq		1f
+	move.b	(PLAYER_STATE,a0),d0
+	cmp.b	#PLAYER_STATE_STUNNED,d0
+	jeq		8f
+	cmp.b	#PLAYER_STATE_HELD,d0
+	jeq		8f
+1:
+	lea		(RAM_PLAYER_SIZE,a0),a0
+	dbf		d1,0b
+	moveq	#STUNNED_LOOP+1,d0		| stop command
+	jbsr	real_sound_start
+8:
+	movem.l	(a7)+,d0-d1/a0
+9:
 	rts
 
 * sound CPU command
@@ -790,17 +856,23 @@ real_sound_start:
 	* looped sound, until the stop command
 	moveq	#3,d1
 	and.b	(10,a0),d1		| channel
-	jsr		_mt_loopfx		| trashes D0/A0/A1
+	movem.l	d1-d2,-(a7)		| (don't rely on what ptplayer preserves)
+	jsr		_mt_loopfx
+	movem.l	(a7)+,d1-d2
 	jra		4f
 3:
 	move.b	(10,a0),d1		| channel
 	ext.w	d1
+	movem.l	d1-d2,-(a7)
 	jsr		_mt_playfx
+	movem.l	(a7)+,d1-d2
 	tst.l	d0
 	jeq		10f				| ignored (priority)
 	tst.w	d1
 	jmi		10f				| automatic channel
 4:
+	* a wrong channel would write anywhere in the variables
+	and.w	#3,d1
 	lea		channel_sounds,a1
 	move.b	d2,(a1,d1.w)
 10:
@@ -1065,9 +1137,92 @@ level1_interrupt:
 	jbsr	game_frame_interrupt
 	lea		_custom,a5
 	jbsr	render_vbl
+	.ifndef	RELEASE
+	jbsr	check_frozen_display
+	.endif
 99:
     movem.l (a7)+,d0-d7/a0-a6
     rte
+
+	.ifndef	RELEASE
+* development build: no new picture for a long time: stops with the state of
+* the renderer in the registers (WHDLoad writes them in .whdl_register)
+* D0: r_shown, r_in_render, r_start_pending, c_busy (1 byte each)
+* D1: c_list_done, game_waiting, bob_cache_full, extra_game_interrupt
+* D2: DMACONR, INTENAR   D3: INTREQR, SR of the main program
+* D4: r_vbl_count, r_shown_vbl
+* D5: blits started, in bytes (JOB_SIZEOF each)   D6: blits requested
+* D7: last sound command, last bltsize
+* A0: PC of the main program   A1: level1_interrupt   A2: rom_base
+* A3: stack of the main program
+* A4: line of the last swap, display_end_line
+* A5: number of forced swaps (too late), screen_first_line
+* A6: wait instruction of the ring wrap in the copper list (0: no wrap)
+* < A5: custom, called by level1_interrupt
+* the same after many forced swaps (see render_swap)
+FROZEN_DISPLAY_FRAMES = 250
+MAX_FORCED_SWAPS = 100
+check_frozen_display:
+	cmp.w	#MAX_FORCED_SWAPS,r_forced_swaps
+	jcc		0f
+	move.w	r_vbl_count,d0
+	sub.w	r_shown_vbl,d0
+	cmp.w	#FROZEN_DISPLAY_FRAMES,d0
+	jcc		0f
+	rts
+0:
+	move.b	c_list_done,d1
+	lsl.w	#8,d1
+	move.b	game_waiting,d1
+	swap	d1
+	move.b	bob_cache_full,d1
+	lsl.w	#8,d1
+	move.b	extra_game_interrupt,d1
+	move.w	(dmaconr,a5),d2
+	swap	d2
+	move.w	(intenar,a5),d2
+	move.w	(intreqr,a5),d3
+	swap	d3
+	move.w	(4+15*4,a7),d3			| (return address, saved registers)
+	move.w	r_vbl_count,d4
+	swap	d4
+	move.w	r_shown_vbl,d4
+	move.l	c_job_ptr,d5
+	move.l	d5,a4
+	sub.l	#r_jobs,d5
+	move.l	c_job_end,d6
+	sub.l	#r_jobs,d6
+	move.w	last_sound_command,d7
+	swap	d7
+	move.w	(JOB_SIZE-JOB_SIZEOF,a4),d7
+	move.l	(4+15*4+2,a7),a0
+	lea		level1_interrupt,a1
+	move.l	rom_base,a2
+	lea		(4+15*4,a7),a3
+	sub.l	a6,a6
+	move.l	copper_wrap_block,d0
+	jeq		1f
+	move.l	d0,a6
+	move.l	(8,a6),a6
+1:
+	move.w	r_swap_line,d0
+	swap	d0
+	move.w	display_end_line,d0
+	move.l	d0,a4
+	move.w	r_forced_swaps,d0
+	swap	d0
+	move.w	screen_first_line,d0
+	move.l	d0,a5
+	move.b	r_shown,d0
+	lsl.w	#8,d0
+	move.b	r_in_render,d0
+	swap	d0
+	move.b	r_start_pending,d0
+	lsl.w	#8,d0
+	move.b	c_busy,d0
+	illegal
+	rts
+	.endif
 
 * arcade frame: inputs, then calls the arcade vertical blank interrupt (level
 * 4 on the arcade), after delivering the pending sound CPU responses in order
@@ -1653,6 +1808,9 @@ start_race_option:
 	.long	WHDLTAG_CUSTOM4_GET
 mouse_speed_option:
 	.long	0
+	.long	WHDLTAG_CUSTOM5_GET
+difficulty_option:
+	.long	0
 	.long	0
 _resload:
 	.long	0
@@ -1708,6 +1866,8 @@ frameskip:
 	.byte	0
 swap_mice_flag:
 	.byte	0
+forced_difficulty:
+	.byte	-1
 cheat_used:
 	.byte	0
 pause_flag:

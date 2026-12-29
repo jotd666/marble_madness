@@ -8,9 +8,9 @@
 ;  :Translator.	vasm (devpac syntax)
 ;
 ; the program chip hunks start at START_CHIP, after the arcade program ROM
-; area (0-$88000, loaded at address 0)
+; area (0-$88000, loaded at address 0 if OPT_ROM_IN_FAST = 0 in amiga.68k)
 ; build configurations (same symbols as the program, see amiga.68k):
-; - none: 2MB chip + 1MB fast, program "marble"
+; - none: 2MB chip + 1.5MB fast, program "marble"
 ; - CONFIG_CD32: chip memory only, below $1E0000 (CD32load uses the memory
 ;   above), CD audio, program "marble_cd32"
 ; - DEV_MODE: more fast memory
@@ -35,8 +35,10 @@ CHIPMEMSIZE = $200000
 	IFD	DEV_MODE
 FASTMEMSIZE = $200000
 	ELSE
-; the loaded executable + public BSS (about 600K)
-FASTMEMSIZE = $100000
+; the loaded executable + public BSS: about 1.25MB, 544K of it for the
+; relocated arcade program (OPT_ROM_IN_FAST in amiga.68k, else $100000 is
+; enough)
+FASTMEMSIZE = $180000
 	ENDC
 	ENDC
 
@@ -67,6 +69,7 @@ _config
 	dc.b	"C2:X:swap mouse ports:2;"
 	dc.b	"C3:L:start race:practice,beginner,intermediate,aerial,silly,ultimate;"
 	dc.b	"C4:L:mouse speed:100%,50%,150%,200%,300%;"
+	dc.b	"C5:L:time (difficulty):operator setting,very easy,easy,normal,hard,very hard;"
 	dc.b	0
 
 	IFD BARFLY
@@ -74,7 +77,7 @@ _config
 	ENDC
 
 DECL_VERSION:MACRO
-	dc.b	"0.1"
+	dc.b	"1.0"
 	IFD BARFLY
 		dc.b	" "
 		INCBIN	"T:date"

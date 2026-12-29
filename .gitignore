@@ -9,12 +9,7 @@ src/datetime
 src/obj_*/
 dist/
 # original ROMs: not distributed
-data/136032.*
-data/136033.*
-# built programs, saved scores
-data/marble
-data/marble_cd32
-data/highscores
+data/
 # test benches
 tools/harness/musashi/
 tools/harness/musashi_a/
