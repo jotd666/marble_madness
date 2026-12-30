@@ -30,7 +30,18 @@ layer for video, mice and sound.
   (0: operator setting, normal by default, 1: very easy, 2: easy, 3: normal,
   4: hard, 5: very hard)
 - NTSC: to get 60 fps
+
 ## Build
+
+The game itself doesn't need any ROM file. To build it, put the original ROMs
+(MAME `marble.zip` and `atarisy1.zip`, zipped or not) in `assets/roms`, they're
+converted once to `data/program.bin` and `data/graphics.bin`. ROMs used:
+
+    136032.104.f5   136032.205.l13  136032.206.l12
+    136033.107      136033.108      136033.229
+    136033.623 to 136033.628        136033.630
+    136033.137 to 136033.146
+    136033.149      136033.151      136033.153
 
     cd src
     make -f ../makefile.am [RELEASE_BUILD=1]
@@ -46,44 +57,3 @@ intermediate races. 128: all exact. 32: visible differences.
 ## To do
 
 See `technical.md` for the details.
-
-## Bring your own roms (from MAME marble.zip and atarisy1.zip)
-
-136032.101.e3
-136032.102.e5
-136032.103.f7
-136032.104.f5
-136032.105.l13
-136032.106.l12
-136032.107.b2
-136032.114.j11
-136032.115.j10
-136032.205.l13
-136032.206.l12
-136033.107
-136033.108
-136033.118
-136033.119
-136033.137
-136033.138
-136033.139
-136033.140
-136033.141
-136033.142
-136033.143
-136033.144
-136033.145
-136033.146
-136033.149
-136033.151
-136033.153
-136033.229
-136033.421
-136033.422
-136033.623
-136033.624
-136033.625
-136033.626
-136033.627
-136033.628
-136033.630

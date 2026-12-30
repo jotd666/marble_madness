@@ -2,7 +2,7 @@ import subprocess,os,glob,shutil,pathlib
 
 progdir = pathlib.Path(os.path.abspath(os.path.join(os.path.dirname(__file__),os.pardir)))
 
-gamename = "marble_madness"
+gamename = "marble"
 
 # directory where everything is built
 datadir = progdir / "data"
@@ -28,7 +28,7 @@ if os.path.exists(outdir):
 
 outdir.mkdir(exist_ok=True,parents=True)
 
-for file in ["README.md","MarbleMadness.slave"]: #,"MarbleMadness_cd32.slave"]:
+for file in ["README.md","MarbleMadness.slave","MarbleMadness_cd32.slave"]:
     shutil.copy(progdir / file,outdir)
 
 for info in (progdir / "assets" / "amiga").glob("*.info"):
@@ -39,8 +39,8 @@ dataout = outdir / "data"
 dataout.mkdir(exist_ok=True,parents=True)
 
 for sourcefile in datadir.glob("*"):
-    if sourcefile.is_file() and all(not sourcefile.match(p) for p in ("136033.*","136032.*","highscores")):
-        # (ROMs: not distributed)
+    if sourcefile.is_file() and all(not sourcefile.match(p) for p in ("136033.*","136032.*","marble.zip","atarisy1.zip","highscores")):
+        # (ROMs: not needed, see make_data.py)
         destfile = dataout / sourcefile.name
         # packing mods is inefficient, packing small palette files creates silent unpacking bugs
         pack_data = not sourcefile.name.endswith(".mod") and not sourcefile.name.startswith("palettes_")

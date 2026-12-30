@@ -33,7 +33,7 @@ static uint8_t *mem, *mapped;
 static int ident = 0, verbose = 0, rom_ready = 0, host_level = 7;
 static long frame = 0, nb_frames = 600;
 static int line = 0, race = 0;
-static const char *outdir = "gsim", *romdir = "../../data";
+static const char *outdir = "gsim", *romdir = "../../assets/roms";
 static int dump_every = 0, shot_every = 0;
 
 /* regions: same order as RAM_REGIONS (generate_patches.py) */
@@ -47,6 +47,9 @@ static uint32_t reg_base[NREG];
 /* -packed: one 32K block (64K aligned: the EEPROM code keeps the low word of its pointers), like the Amiga layer */
 static const uint32_t pack[NREG] = {0x2000, 0x4000, 0x1000, 0x0000, 0x0800, 0x0900, 0x0A00, 0x0B00, 0x0C00, 0x0D00, 0x0E00, 0x0F00, 0x1800, 0x1900, 0x1A00, 0x1B00};
 static int packed = 0;
+static uint32_t rombase = 0;		/* -rombase: program ROM elsewhere, low memory unmapped (except the vectors) */
+static int reset_line = 0;
+static int skip = 0, poke_from = 0; static int npoke = 0; static struct { long f, d; int a, v; } pokes[4096];
 
 static uint32_t PPC(void) { return m68k_get_reg(NULL, M68K_REG_PPC); }
 static void map(uint32_t s, uint32_t n) { for (uint32_t a = s >> PAGE_SHIFT; a <= (s + n - 1) >> PAGE_SHIFT; a++) mapped[a] = 1; }
@@ -67,7 +70,7 @@ static void bad_access(uint32_t a, char k)
 static int ok(uint32_t a, int w)
 {
 	if (a >= MEM_SIZE || !mapped[a >> PAGE_SHIFT]) return 0;
-	if (w && rom_ready && a < 0x80000 && a >= 0x400) return 0;		/* the program doesn't write to the ROM (low vectors: OSD) */
+	if (w && rom_ready && a - rombase < 0x80000 && a - rombase >= 0x400) return 0;		/* the program doesn't write to the ROM (low vectors: OSD) */
 	return 1;
 }
 
@@ -102,7 +105,7 @@ static void hostcall(int n)
 	case 2: printf("frame %ld: FATAL pc %05x sp %08x\n", frame, PPC(), m68k_get_reg(NULL, M68K_REG_A7)); exit(1);
 	case 3: sound_command(m68k_get_reg(NULL, M68K_REG_D0) & 0xFF, 0); break;
 	case 7: sound_command(m68k_get_reg(NULL, M68K_REG_D0) & 0xFF, 1); break;
-	case 8: rom_ready = 1; printf("ROM ready: 102f2 = %02x%02x%02x%02x, 6c = %02x%02x%02x%02x\n", mem[0x102f2], mem[0x102f3], mem[0x102f4], mem[0x102f5], mem[0x6c], mem[0x6d], mem[0x6e], mem[0x6f]); break;
+	case 8: rom_ready = 1; reset_line = 1; m68k_end_timeslice(); printf("ROM ready: 102f2 = %02x%02x%02x%02x, 6c = %02x%02x%02x%02x\n", mem[rombase + 0x102f2], mem[rombase + 0x102f3], mem[rombase + 0x102f4], mem[rombase + 0x102f5], mem[0x6c], mem[0x6d], mem[0x6e], mem[0x6f]); break;
 	case 4: {	/* highest pending interrupt the interrupted mask allows */
 		int mask = (m68k_get_reg(NULL, M68K_REG_D0) >> 8) & 7, e = 0, p = 0;
 		if (nresp && !resp_delay && mask < 6) { e = EV_RESPONSE; p = responses[0]; memmove(responses, responses + 1, --nresp * sizeof(int)); }
@@ -141,10 +144,17 @@ void m68k_write_memory_16(unsigned a, unsigned v)
 }
 void m68k_write_memory_32(unsigned a, unsigned v) { m68k_write_memory_16(a, v >> 16); m68k_write_memory_16(a + 2, v); }
 static uint8_t executed[ROM_SIZE];
+static int nraces = 0;
 static uint32_t lastpc[16]; static int lpi = 0; static int first_low = 1;
 void your_instruction_hook_function(unsigned pc)
 {
-	if (pc < ROM_SIZE) executed[pc] = 1;
+	if (pc - rombase < ROM_SIZE) executed[pc - rombase] = 1;
+	/* -mapskip: the race starts farther in the map */
+	if (skip && pc - rombase == 0x16F50) {
+		int demo = !nraces++;		/* the first one: the attract demo, a short part of a map */
+		if (verbose) printf("frame %ld: map set up at row %x%s\n", frame, RW(R_RAM, 0x97E), demo ? " (not moved)" : "");
+		if (!demo) RWW(R_RAM, 0x97E, RW(R_RAM, 0x97E) + skip);
+	}
 	if (!rom_ready && pc < HOST_BASE && first_low) {
 		first_low = 0; printf("first ROM instruction before ROM ready: %05x, previous:", pc);
 		for (int i = 0; i < 16; i++) printf(" %08x", lastpc[(lpi + i) & 15]);
@@ -217,6 +227,8 @@ int main(int argc, char **argv)
 	for (int i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "-ident")) ident = 1;
 		else if (!strcmp(argv[i], "-packed")) packed = 1;
+		else if (!strcmp(argv[i], "-rombase")) rombase = strtoul(argv[++i], 0, 16);
+		else if (!strcmp(argv[i], "-mapskip")) skip = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-frames")) nb_frames = atol(argv[++i]);
 		else if (!strcmp(argv[i], "-v")) verbose++;
 		else if (!strcmp(argv[i], "-dump")) dump_every = atoi(argv[++i]);
@@ -230,17 +242,18 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "-soundlog")) soundlog = fopen(argv[++i], "w");
 		else { fprintf(stderr, "unknown arg %s\n", argv[i]); return 1; }
 	}
-	if (input) { FILE *f = fopen(input, "r"); char l[128]; while (f && nkeys < 65535 && fgets(l, sizeof l, f)) if (sscanf(l, "%ld %ld %23s", &keys[nkeys].f, &keys[nkeys].d, keys[nkeys].n) == 3) nkeys++; }
+	if (input) { FILE *f = fopen(input, "r"); char l[128]; while (f && nkeys < 65535 && fgets(l, sizeof l, f)) if (sscanf(l, "%ld %ld %23s", &keys[nkeys].f, &keys[nkeys].d, keys[nkeys].n) == 3) { if (keys[nkeys].n[0] == '!') { pokes[npoke].f = keys[nkeys].f; pokes[npoke].d = keys[nkeys].d; if (npoke < 4095 && sscanf(keys[nkeys].n, "!%x:%x", &pokes[npoke].a, &pokes[npoke].v) == 2) npoke++; } else nkeys++; } }
 	mem = calloc(MEM_SIZE, 1); mapped = calloc(MEM_SIZE >> PAGE_SHIFT, 1);
 	video_load(romdir);
-	memset(mem, 0xFF, ROM_SIZE);
-	load_prog("136032.205.l13", "136032.206.l12", 0x00000, 0x4000);
-	load_prog("136033.623", "136033.624", 0x10000, 0x4000);
-	load_prog("136033.625", "136033.626", 0x18000, 0x4000);
-	load_prog("136033.627", "136033.628", 0x20000, 0x4000);
-	load_prog("136033.229", "136033.630", 0x28000, 0x4000);
-	load_prog("136033.107", "136033.108", 0x80000, 0x4000);
-	map(0, 0x8000); map(0x10000, 0x20000); map(0x80000, 0x8000);
+	memset(mem + rombase, 0xFF, ROM_SIZE);
+	load_prog("136032.205.l13", "136032.206.l12", rombase + 0x00000, 0x4000);
+	load_prog("136033.623", "136033.624", rombase + 0x10000, 0x4000);
+	load_prog("136033.625", "136033.626", rombase + 0x18000, 0x4000);
+	load_prog("136033.627", "136033.628", rombase + 0x20000, 0x4000);
+	load_prog("136033.229", "136033.630", rombase + 0x28000, 0x4000);
+	load_prog("136033.107", "136033.108", rombase + 0x80000, 0x4000);
+	if (rombase) map(0, 0x100);
+	map(rombase, 0x8000); map(rombase + 0x10000, 0x20000); map(rombase + 0x80000, 0x8000);
 	/* host program */
 	FILE *f = fopen("host.bin", "rb"); if (!f) { perror("host.bin"); return 1; }
 	long n = fread(mem + HOST_BASE, 1, 0x100000, f); fclose(f);
@@ -251,7 +264,7 @@ int main(int argc, char **argv)
 	}
 	memset(mem + reg_base[R_EEPROM], 0xFF, 0x400);
 	uint32_t cfg = sym("harness_config");
-	for (int r = 0; r <= NREG; r++) { uint32_t v = r ? reg_base[r - 1] : 0; uint8_t *p = mem + cfg + 4 * r; p[0] = v >> 24; p[1] = v >> 16; p[2] = v >> 8; p[3] = v; }
+	for (int r = 0; r <= NREG; r++) { uint32_t v = r ? reg_base[r - 1] : rombase; uint8_t *p = mem + cfg + 4 * r; p[0] = v >> 24; p[1] = v >> 16; p[2] = v >> 8; p[3] = v; }
 	(void)n; sym_context = sym("game_context"); mem[sym("start_race")] = race;
 	/* reset: SSP/PC of our own start */
 	uint32_t start = sym("harness_start");
@@ -260,6 +273,7 @@ int main(int argc, char **argv)
 	m68k_set_reg(M68K_REG_SR, 0x2700); m68k_set_reg(M68K_REG_PC, start); m68k_set_reg(M68K_REG_A7, HOST_BASE + 0x100000 - 16);
 	for (frame = 0; frame < nb_frames; frame++) {
 		inputs();
+		for (int i = 0; i < npoke; i++) if (rom_ready && frame >= pokes[i].f && frame < pokes[i].f + pokes[i].d) *R(R_RAM, pokes[i].a) = pokes[i].v;
 		for (line = 0; line < NB_LINES; line++) {
 			if (line == 0) { set_vblank(0); shown_row = RW(R_YSCROLL, 0); }
 			if (resp_delay) resp_delay--;
@@ -278,6 +292,7 @@ int main(int argc, char **argv)
 			}
 			raise_host_irq();		/* pending game interrupts: (re)try */
 			m68k_execute(LINE_CYCLES);
+			if (reset_line) { reset_line = 0; frame = 20; line = -1; }
 		}
 	}
 	if (execfn) { FILE *o = fopen(execfn, "w"); for (int i = 0; i < ROM_SIZE; i += 2) if (executed[i]) fprintf(o, "%05x\n", i); fclose(o); }

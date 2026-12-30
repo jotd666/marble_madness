@@ -18,12 +18,16 @@
 #   tools/disassemble.py)
 # - src/amiga/gfx_planes.inc, data/palettes_N.bin
 #   (assets/amiga/make_palettes.py N)
-# data dir also needs the original ROMs (MAME set "marble" + BIOS
-# "atarisy1"), see README.md
+# - src/amiga/sounds.68k, src/amiga/sound_entries.68k
+#   (assets/amiga/convert_sounds.py)
+# - data/program.bin, data/graphics.bin (tools/make_data.py): made from the
+#   original ROMs (MAME set "marble" + BIOS "atarisy1", files or zips in
+#   ROM_DIR), only needed to build them
 
 PROGNAME = marble
 DATA = ../data
 NB_PLANES = 6
+ROM_DIR = ../assets/roms
 
 ifdef RELEASE_BUILD
 OPT_RELEASE = --defsym RELEASE=1
@@ -38,7 +42,7 @@ WHDLOADER_CD32 = ..\MarbleMadness_cd32.slave
 AMIGASRC = amiga
 SOURCE = $(AMIGASRC)/MarbleHD.s
 GAME_INCS = $(PROGNAME).inc $(PROGNAME)_regions.inc
-AMIGA_DEPS = $(AMIGASRC)/amiga.68k $(AMIGASRC)/marble_renderer.68k $(AMIGASRC)/marble_hud.68k $(AMIGASRC)/gfx_planes.inc $(AMIGASRC)/utility_macros.inc $(AMIGASRC)/whdload_funcs.i $(GAME_INCS)
+AMIGA_DEPS = $(AMIGASRC)/amiga.68k $(AMIGASRC)/marble_renderer.68k $(AMIGASRC)/marble_hud.68k $(AMIGASRC)/gfx_planes.inc $(AMIGASRC)/bob_groups.68k $(AMIGASRC)/sound_entries.68k $(AMIGASRC)/utility_macros.inc $(AMIGASRC)/whdload_funcs.i $(GAME_INCS)
 ASSETS = ..\assets\amiga
 
 # those 2 are defined for my PC, should include whdload.i
@@ -58,7 +62,9 @@ EXE_cd32 = $(DATA)/$(PROGNAME)_cd32
 ASFLAGS_aga = -m68020
 ASFLAGS_cd32 = -m68020 --defsym CONFIG_CD32=1
 
-all: $(foreach c,$(CONFIGS),$(EXE_$(c))) $(WHDLOADER) $(WHDLOADER_DEV) $(WHDLOADER_CD32)
+GAME_DATA = $(DATA)/program.bin $(DATA)/graphics.bin
+
+all: $(GAME_DATA) $(foreach c,$(CONFIGS),$(EXE_$(c))) $(WHDLOADER) $(WHDLOADER_DEV) $(WHDLOADER_CD32)
 
 # one object directory per configuration (obj_aga, obj_cd32), amiga.o
 # linked first (CD32: header with the CD routines, at the start of the program)
@@ -71,7 +77,7 @@ obj_$(1)/amiga.o: $(AMIGA_DEPS) | obj_$(1)
 	$(ASM_BASE) $$(ASFLAGS_$(1)) $(OPT_RELEASE) -I$(AMIGASRC) -I$(AMIGASRC)/mit_includes $(AMIGASRC)/amiga.68k -o $$@
 obj_$(1)/$(PROGNAME).o: $(PROGNAME).68k $(PROGNAME)_relocs.68k patchlist.68k $(GAME_INCS) | obj_$(1)
 	$(ASM_BASE) $$(ASFLAGS_$(1)) $(OPT_RELEASE) $(PROGNAME).68k -o $$@
-obj_$(1)/sounds.o: $(AMIGASRC)/sounds.68k
+obj_$(1)/sounds.o: $(AMIGASRC)/sounds.68k | obj_$(1)
 	$(ASM_BASE) -I$(AMIGASRC) $(AMIGASRC)/sounds.68k -o $$@
 
 obj_$(1):
@@ -84,6 +90,13 @@ $(foreach c,$(CONFIGS),$(eval $(call BUILD_CONFIG,$(c))))
 clean:
 	-rmdir /s /q $(foreach c,$(CONFIGS),obj_$(c))
 	-del $(subst /,\,$(foreach c,$(CONFIGS),"$(EXE_$(c))"))
+
+# original program & graphics: made if missing, "make gamedata" to force it
+# (pattern rule: 1 run makes both files)
+$(DATA)/program%bin $(DATA)/graphics%bin:
+	cmd /c ..\tools\make_data.py $(ROM_DIR) $(DATA)
+gamedata:
+	cmd /c ..\tools\make_data.py $(ROM_DIR) $(DATA)
 
 palettes:
 	cmd /c $(ASSETS)\make_palettes.py $(NB_PLANES)
@@ -107,4 +120,4 @@ $(WHDLOADER_CD32) : $(SOURCE)
 	wdate.py> datetime
 	$(WHDASM) -DCONFIG_CD32 -o $(WHDLOADER_CD32) $(SOURCE)
 
-.PHONY: all clean palettes
+.PHONY: all clean palettes gamedata

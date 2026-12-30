@@ -30,7 +30,7 @@ static long frame = 0, nb_frames = 600;
 static int line = 0;
 static int bank = 3;				/* slapstic 103 starts on bank 3 */
 static int verbose = 0;
-static const char *romdir = "../../data", *outdir = "arc";
+static const char *romdir = "../../assets/roms", *outdir = "arc";
 static int dump_every = 0, shot_every = 0, shot_layers = 7;
 static uint8_t executed[PROG_SIZE];
 /* long reads in ROM outside the executed code with an address-like value */

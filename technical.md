@@ -31,19 +31,24 @@ window at 0x80000 when it changes.
 
 ## Relocations
 
-- hardware & RAM addresses are always relocated (2442)
+- hardware & RAM addresses are always relocated (2464)
 - `OPT_ROM_IN_FAST = 1` (`amiga.68k`, default except on the CD32): the arcade
   program is loaded in `program_rom` (public BSS), `rom_base` = its address and
-  `marble.68k` applies `rom_relocs` (4156). 0: program at address 0, in chip
+  `marble.68k` applies `rom_relocs` (4241). 0: program at address 0, in chip
   memory, `rom_relocs` isn't used
-- ROM relocations: 1698 from the labels of `marble.s`, the others (immediates,
+- outside RELEASE, the old program area in chip memory (0x100-0x88000) is
+  filled with ILLEGAL and protected from 0x1000 (`resload_ProtectReadWrite`),
+  the ROM is write protected except the slapstic window. Needs an MMU, except
+  the ILLEGALs. That memory is unused in RELEASE too: same memory map
+- ROM relocations: 1779 from the labels of `marble.s`, the others (immediates,
   data tables, animations, scripts, map headers) from the structures listed in
   `tools/data_pointers.py`
 - the BIOS tests the address of the game entry (0x650, 0x4F7A: "no cartridge"
   above 0x80000) and reads the ROM at address 0 (0x5E2): see
   `tools/patches_manual.py`
-- not relocated: the RAM/ROM tests of the service mode (never used here) and
-  the unused routine 0x28E00
+- the BIOS hardware tests run without a stack: the return address is in a
+  register (`LEA lb_x,An` / `BRA`, then `JMP (An)`). `disassemble.py` follows
+  them, and the routines that nothing calls are listed there
 - `src/marble.s` is made by `tools/disassemble.py`: recursive disassembly from
   the vectors + code executed in arcsim (`tools/trace`). Labels = addresses,
   same convention as an IRA source: `generate_patches.py` uses them
@@ -75,6 +80,8 @@ When there are too many colours, close ones are merged, the least visible first:
 - the playfield is compared to a copy of the arcade one: only the changed tiles
   are drawn. In the races, without scroll nor change, one half of the rows
   is checked per frame
+- scrolling: a whole new row is drawn by the CPU in the restore buffer only, then
+  copied to each screen by the blitter (copy_rows)
 - objects: bobs, from a cache converted at runtime from the original ROMs.
   Masks: the playfield is copied from the restore buffer
   Shadows (masks with pens 2 & 3, right end of the wave in the intermediate
@@ -84,6 +91,9 @@ When there are too many colours, close ones are merged, the least visible first:
 - text: 6 sprites of 64 pixels, 3 colours for each block of 8 characters.
   With more than 3 colours in a block, the closest ones are merged
   (outline of the time digits)
+  The time of a player flashes when it is low (palette entries 11 & 15, the only
+  ones changed one by one): the colours of a block are chosen with the normal
+  ones, so a flash only changes the copper list
 - the playfield starts at h 0x71 with a 32-bit fetch: needs a delay of 16 pixels
   (BPLCON1), the fetch is aligned on 32 pixels (0x61, 0x81...)
 - NTSC: 238 lines displayed instead of 240
@@ -101,6 +111,17 @@ Not done. The sound CPU protocol is emulated: coins (command 3), heartbeat (7),
 reset (response 0xFF, "command pending" stays set until then, else: "6502 NOT
 RESPONDING"). In the development build `sound_log` has the last 64 commands.
 
+Original data: `tools/make_data.py` makes `data/program.bin` (interleaved
+program & characters) and `data/graphics.bin` (inverted tiles) from the ROMs,
+the game doesn't read the ROM files. `program.bin` is loaded at 0x10000 of the
+program area, its end in the hole of the ROM, then copied: see
+`load_program_rom`.
+
+CD32 memory: everything is below $1E0000. The hole of the arcade ROM is used:
+$30000 shadow memory, $38000 module buffer, then tile_cache_index (64K),
+$7F000-$7FFFF temporary stack of the slave. All the hunks of marble_cd32 are
+loaded at $88000: their total size must be at most 1409024 ($158000).
+
 CD32: header at the start of the program (first hunk of amiga.o, linked
 first), written by the slave: offsets 4: play, 8: stop, 12: status, 16: replay.
 Track = 2 + position of the command in `music_commands`.
@@ -112,6 +133,15 @@ Track = 2 + position of the command in `music_commands`.
   4: game over, 5: game start
 - 0394: race (0-5), 0396: number of players, 0398: continue screen allowed
 - players: 0018 & 00FA. +0C: x, +10: y, +14: z, +18: status, +6A: time, +BC: score
+
+## Groups of objects
+
+- the arcade objects are 8 pixels wide. `tools/make_groups.py` makes
+  `bob_groups.68k` from the pictures of the ROM (+ the marble): `find_group`
+  draws the matching list entries with 1 blit. A picture which is another one
+  without its last columns uses the same bob. `OPT_BOB_GROUPS = 0`: 1 blit per
+  column
+- `tools/export_bobs.py`: PNG files of the objects & groups with their codes
 
 ## Test benches (tools/harness, Linux)
 

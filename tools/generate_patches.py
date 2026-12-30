@@ -197,7 +197,7 @@ leaw_sites = []
 BRANCHES = re.compile(r"^(B(RA|SR|HI|LS|CC|CS|NE|EQ|VC|VS|PL|MI|GE|LT|GT|LE|HS|LO)|DB\w+)(\.[SWBL])?$")
 register_re = re.compile(r"^(D[0-7]|A[0-7]|SP|SR|CCR|USP|PC)(\.[WL])?$|^[DA][0-7](-[DA][0-7])?(/[DA][0-7](-[DA][0-7])?)*$", re.I)
 
-ROMDIR = os.environ.get("MARBLE_ROMDIR", str(this_dir / os.pardir / "data"))
+ROMDIR = os.environ.get("MARBLE_ROMDIR", str(this_dir / os.pardir / "assets" / "roms"))
 sys.path.insert(0, str(this_dir))
 import ghw
 ghw.ROMDIR = ROMDIR

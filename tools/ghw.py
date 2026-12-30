@@ -1,7 +1,7 @@
 """Marble Madness arcade hardware helpers: program ROM (MAME set marble, rev 6 + System 1 BIOS)"""
 import os
 this_dir = os.path.dirname(os.path.abspath(__file__))
-ROMDIR = os.environ.get("MARBLE_ROMDIR", os.path.join(this_dir, os.pardir, "data"))
+ROMDIR = os.environ.get("MARBLE_ROMDIR", os.path.join(this_dir, os.pardir, "assets", "roms"))
 
 # file high, file low, address
 PROGRAM_ROMS = [("136032.205.l13", "136032.206.l12", 0x00000),     # BIOS, TTL motherboard rev 2 (set atarisy1)

@@ -9,7 +9,14 @@ src/datetime
 src/obj_*/
 dist/
 # original ROMs: not distributed
-data/
+assets/roms/
+# made from them (tools/make_data.py)
+data/program.bin
+data/graphics.bin
+# built programs, saved scores
+data/marble
+data/marble_cd32
+data/highscores
 # test benches
 tools/harness/musashi/
 tools/harness/musashi_a/

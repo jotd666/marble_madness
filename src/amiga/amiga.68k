@@ -5,10 +5,10 @@
 *
 * the original 68010 program (System 1 BIOS + cartridge) runs as is (patches
 * done by marble.68k). This layer provides:
-* - memory: the program is loaded from the original ROM files (MAME sets
-*   "marble" & "atarisy1") and relocated in fast memory (OPT_ROM_IN_FAST), or
-*   at address 0, in chip memory. Arcade hardware/RAM regions are shadow
-*   memory
+* - memory: the original program (program.bin, made from the ROMs of the MAME
+*   sets "marble" & "atarisy1" by tools/make_data.py) is relocated in fast
+*   memory (OPT_ROM_IN_FAST), or at address 0, in chip memory. Arcade
+*   hardware/RAM regions are shadow memory
 *   outside RELEASE, when the program is in fast memory: its old area in chip
 *   memory (0x100-0x88000) is filled with ILLEGAL & read/write protected, and
 *   the ROM is write protected (WHDLoad with MMU): a missing reloc or a wrong
@@ -19,8 +19,8 @@
 *   memory, coins are sound CPU responses (the sound board reads the coin
 *   slots)
 * - video: marble_renderer.68k (playfield & motion objects), HUD sprites
-*   (marble_hud.68k). The graphics are converted from the original graphics
-*   ROMs at runtime
+*   (marble_hud.68k). The graphics are converted at runtime from the original
+*   ones (graphics.bin, tools/make_data.py)
 * - sound: stubs (osd_sound_command), the sound CPU protocol is emulated
 *   (coin status, heartbeat, reset). The CD audio structure is there (CD32)
 *
@@ -201,10 +201,10 @@ _user:
 	move.l	a0,(cop1lc,a5)
 
 	jbsr	apply_settings
+	jbsr	load_program_rom		| first: uses the hole of the ROM
 	jbsr	init_shadow_regions
 	jbsr	load_eeprom
 	jbsr	load_graphics
-	jbsr	load_program_rom
 	jbsr	platform_init
 
 	jmp		game_reset				| patches, starts the BIOS
@@ -367,52 +367,60 @@ save_eeprom:
 	rts
 
 *****************************************************************
-* program ROMs (high byte: even addresses, low byte), loaded at rom_base
-* (fast memory or address 0). marble.68k relocates the program if rom_base
-* isn't 0
+* original program & characters: 1 file made by tools/make_data.py, loaded at
+* rom_base (fast memory or address 0) + 0x10000. The end of the file goes in
+* the hole of the ROM (0x30000-0x7FFFF), then is copied to the right place.
+* marble.68k relocates the program if rom_base isn't 0
 *****************************************************************
+PROGRAM_LOAD_OFFSET = 0x10000	| 0x20000 bytes at the right place
+PROGRAM_BIOS_OFFSET = 0x30000	| => 0
+PROGRAM_SLAPSTIC_OFFSET = 0x38000	| => 0x80000
+PROGRAM_ALPHA_OFFSET = 0x40000	| => hud_rom_buffer
+PROGRAM_FILE_SIZE = PROGRAM_ALPHA_OFFSET+HUD_NB_CHARACTERS*16-PROGRAM_LOAD_OFFSET
 load_program_rom:
 	.ifne	OPT_ROM_IN_FAST
 	move.l	#program_rom,rom_base
 	.else
 	clr.l	rom_base
-	* the first 256 bytes are WHDLoad's zero page (vectors): the ones of the
-	* ROM go to game_vectors
-	sub.l	a0,a0
-	lea		saved_vectors,a1
+	.endif
+	move.l	rom_base,a4
+	lea		program_file,a0
+	move.l	a4,a1
+	add.l	#PROGRAM_LOAD_OFFSET,a1
+	move.l	#PROGRAM_FILE_SIZE,d0
+	jbsr	load_file
+	* BIOS. The first 256 bytes are the vectors, copied to game_vectors. When
+	* the ROM is at address 0, it's WHDLoad's zero page: not changed
+	move.l	a4,a0
+	add.l	#PROGRAM_BIOS_OFFSET,a0
+	move.l	a4,a1
+	lea		game_vectors,a2
 	moveq	#0x100/4-1,d0
+0:
+	move.l	(a0)+,d1
+	move.l	d1,(a2)+
+	.ifne	OPT_ROM_IN_FAST
+	move.l	d1,(a1)
+	.endif
+	addq.l	#4,a1
+	dbf		d0,0b
+	move.w	#(0x8000-0x100)/4-1,d0
 1:
 	move.l	(a0)+,(a1)+
 	dbf		d0,1b
-	.endif
-	lea		program_rom_files,a3
-0:
-	move.l	(a3)+,d0
-	jeq		10f
-	move.l	(a3)+,d6
-	move.l	(a3)+,a4				| address
-	add.l	rom_base,a4
-	move.l	d0,a0
-	jbsr	load_program_rom_file
-	addq.w	#1,a4					| odd bytes
-	move.l	d6,a0
-	jbsr	load_program_rom_file
-	jra		0b
-10:
-	move.l	rom_base,a0
-	lea		game_vectors,a1
-	moveq	#0x100/4-1,d0
-	.ifeq	OPT_ROM_IN_FAST
-	lea		saved_vectors,a2
-2:
-	move.l	(a0),(a1)+
-	move.l	(a2)+,(a0)+
-	dbf		d0,2b
-	.else
+	* slapstic ROMs (just after the BIOS in the file)
+	move.l	a4,a1
+	add.l	#SLAPSTIC_START,a1
+	move.w	#0x8000/4-1,d0
 2:
 	move.l	(a0)+,(a1)+
 	dbf		d0,2b
-	.endif
+	* characters
+	lea		hud_rom_buffer,a1
+	move.w	#HUD_NB_CHARACTERS*16/4-1,d0
+3:
+	move.l	(a0)+,(a1)+
+	dbf		d0,3b
 	st.b	game_vectors_valid
 	.ifne	OPT_ROM_IN_FAST
 	.ifndef	RELEASE
@@ -468,20 +476,6 @@ protect_program_rom:
 	.endif
 	.endif
 
-* < A0: file name, A4: address of the first byte
-load_program_rom_file:
-	lea		screen_buffer_1,a1		| temporary load buffer (not displayed yet)
-	move.l	#0x4000,d0
-	jbsr	load_file				| > D0: size
-	move.l	a4,a1
-	lea		screen_buffer_1,a0
-	subq.w	#1,d0
-1:
-	move.b	(a0)+,(a1)
-	addq.w	#2,a1
-	dbf		d0,1b
-	rts
-
 * called by game_reset once the program is patched, just before the BIOS
 * starts: our vectors in low memory
 osd_rom_ready:
@@ -519,31 +513,17 @@ osd_rom_ready:
 	rts
 
 *****************************************************************
-* graphics: everything comes from the original ROMs
-* - tiles: 13 ROMs of 16K (inverted), 2 per plane for the playfield (5
-*   planes), 1 per plane for the objects (3 planes)
-* - alphanumerics: 1 ROM of the System 1 motherboard (marble_hud.68k)
+* graphics
+* - graphics.bin: tiles of the original ROMs, inverted (tools/make_data.py): 13
+*   blocks of 16K, 2 per plane for the playfield (5 planes), 1 per plane for the
+*   objects (3 planes)
+* - characters: with the program, see load_program_rom
 * - colour mapping: data/palettes_N.bin (N: number of bitplanes)
 *****************************************************************
 load_graphics:
-	lea		gfx_rom_files,a3
-	lea		gfx_tiles,a4
-0:
-	move.l	(a3)+,d0
-	jeq		1f
-	move.l	d0,a0
-	move.l	a4,a1
-	move.l	#0x4000,d0
-	jbsr	load_file
-	move.w	#0x4000/4-1,d0
-2:
-	not.l	(a4)+
-	dbf		d0,2b
-	jra		0b
-1:
-	lea		alpha_rom_file,a0
-	lea		hud_rom_buffer,a1
-	move.l	#HUD_NB_CHARACTERS*16,d0
+	lea		graphics_file,a0
+	lea		gfx_tiles,a1
+	move.l	#GFX_TILES_SIZE,d0
 	jbsr	load_file
 	lea		palettes_file,a0
 	lea		palettes,a1
@@ -1654,53 +1634,10 @@ HUD_SEGMENTS = HUD_ROWS*NB_HUD_SPRITES
 
 	.data
 	.align	2
-* high byte file, low byte file, address
-program_rom_files:
-	.long	rom_205,rom_206,0x00000
-	.long	rom_623,rom_624,0x10000
-	.long	rom_625,rom_626,0x18000
-	.long	rom_627,rom_628,0x20000
-	.long	rom_229,rom_630,0x28000
-	.long	rom_107,rom_108,0x80000
-	.long	0
-gfx_rom_files:
-	.long	rom_137,rom_138,rom_139,rom_140,rom_141,rom_142,rom_143,rom_144,rom_145,rom_146	| playfield
-	.long	rom_149,rom_151,rom_153		| objects
-	.long	0
-	.macro	ROM_FILE	n
-rom_\n:
-	.asciz	"136033.\n"
-	.endm
-* System 1 BIOS (MAME: set atarisy1, TTL motherboard rev 2)
-rom_205:
-	.asciz	"136032.205.l13"
-rom_206:
-	.asciz	"136032.206.l12"
-	ROM_FILE	623
-	ROM_FILE	624
-	ROM_FILE	625
-	ROM_FILE	626
-	ROM_FILE	627
-	ROM_FILE	628
-	ROM_FILE	229
-	ROM_FILE	630
-	ROM_FILE	107
-	ROM_FILE	108
-	ROM_FILE	137
-	ROM_FILE	138
-	ROM_FILE	139
-	ROM_FILE	140
-	ROM_FILE	141
-	ROM_FILE	142
-	ROM_FILE	143
-	ROM_FILE	144
-	ROM_FILE	145
-	ROM_FILE	146
-	ROM_FILE	149
-	ROM_FILE	151
-	ROM_FILE	153
-alpha_rom_file:
-	.asciz	"136032.104.f5"
+program_file:
+	.asciz	"program.bin"
+graphics_file:
+	.asciz	"graphics.bin"
 palettes_file:
 	.ascii	"palettes_"
 	.byte	'0+NB_PLAYFIELD_PLANES
@@ -1939,9 +1876,6 @@ debug_copperlist:
 	.ifne	OPT_ROM_IN_FAST
 program_rom:
 	.skip	ROM_SIZE
-	.else
-saved_vectors:
-	.skip	0x100
 	.endif
 keyboard_table:
 	.skip	0x100

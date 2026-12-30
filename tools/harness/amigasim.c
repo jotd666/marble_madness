@@ -70,6 +70,60 @@ static void update_irq(void)
 	m68k_end_timeslice();
 }
 
+/* CIA-B: timers (A: continuous, B: one shot), interrupt level 6 */
+static uint16_t cb_latch[2]; static double cb_cnt[2]; static uint8_t cb_cr[2], cb_icr, cb_mask; static long cb_irqs = 0;
+static void ciab_write(uint32_t a, uint8_t v)
+{
+	switch ((a >> 8) & 15) {
+	case 4: cb_latch[0] = (cb_latch[0] & 0xFF00) | v; break;
+	case 5: cb_latch[0] = (cb_latch[0] & 0xFF) | v << 8; if (!(cb_cr[0] & 1)) cb_cnt[0] = cb_latch[0]; break;
+	case 6: cb_latch[1] = (cb_latch[1] & 0xFF00) | v; break;
+	case 7: cb_latch[1] = (cb_latch[1] & 0xFF) | v << 8; if (!(cb_cr[1] & 1)) cb_cnt[1] = cb_latch[1]; break;
+	case 13: if (v & 0x80) cb_mask |= v & 0x1F; else cb_mask &= ~v; break;
+	case 14: case 15: { int t = ((a >> 8) & 15) - 14; if (v & 0x10) cb_cnt[t] = cb_latch[t]; cb_cr[t] = v & ~0x10; break; }
+	}
+}
+static uint8_t ciab_read(uint32_t a)
+{
+	if (((a >> 8) & 15) == 13) { uint8_t v = cb_icr; if (v & cb_mask) v |= 0x80; cb_icr = 0; return v; }
+	return 0;
+}
+static void ciab_line(void)
+{
+	for (int t = 0; t < 2; t++) if (cb_cr[t] & 1) {
+		cb_cnt[t] -= 45.4;
+		if (cb_cnt[t] <= 0) {
+			cb_icr |= 1 << t;
+			if (cb_cr[t] & 8) cb_cr[t] &= ~1; else cb_cnt[t] += cb_latch[t] ? cb_latch[t] : 1;
+			if (cb_mask & (1 << t)) { cb_irqs++; intreq |= 0x2000; update_irq(); }
+		}
+	}
+}
+static uint32_t creg32(int r);
+/* Paula: 2 samples per line (31250 Hz), written to the file AUDIO=... (16 bits, mono) */
+static struct { int on; uint32_t p; int left, vol, half; double ph; int8_t cur; } au[4];
+static FILE *au_f; static long au_bad = 0;
+static void au_fetch(int c)
+{
+	if (au[c].half) { au[c].cur = chip[(au[c].p + 1) & (CHIP_SIZE - 1)]; au[c].half = 0; au[c].p += 2; au[c].left--; return; }
+	if (au[c].left <= 0) { au[c].p = creg32(0xA0 + 16 * c); au[c].left = custom[(0xA4 + 16 * c) >> 1]; if (!au[c].left) au[c].left = 65536; if (au[c].p >= CHIP_SIZE) au_bad++; intreq |= 0x80 << c; }
+	au[c].cur = chip[au[c].p & (CHIP_SIZE - 1)]; au[c].half = 1;
+}
+static void paula_line(void)
+{
+	for (int k = 0; k < 2; k++) {
+		int m = 0;
+		for (int c = 0; c < 4; c++) {
+			int on = (dmacon & 0x200) && (dmacon & (1 << c));
+			if (on && !au[c].on) { au[c].left = 0; au[c].half = 0; au[c].ph = 0; au_fetch(c); }
+			au[c].on = on; if (!on) continue;
+			int per = custom[(0xA6 + 16 * c) >> 1], vol = custom[(0xA8 + 16 * c) >> 1] & 127; if (vol > 64) vol = 64; if (per < 113) per = 113;
+			au[c].ph += 113.75; while (au[c].ph >= per) { au[c].ph -= per; au_fetch(c); }
+			m += au[c].cur * vol;
+		}
+		if (au_f) { int16_t o = m; fwrite(&o, 2, 1, au_f); }
+	}
+}
 static uint16_t cread16(uint32_t a)
 {
 	switch (a & 0x1FE) {
@@ -173,6 +227,16 @@ static void do_blit(void)
 
 /* memory interface */
 static int bad = 0;
+/* resload_Protectxxx: like the MMU, CPU only. Reported, then the program stops */
+static struct { uint32_t s, e; int w; } prot[8]; static int nprot = 0;
+static void check_protected(uint32_t a, int sz, int write)
+{
+	for (int i = 0; i < nprot; i++) if (a + sz > prot[i].s && a < prot[i].e && (write || !prot[i].w)) {
+		printf("frame %ld: bad %s, PROTECTED %08x pc=%08x\n", frame, write ? "write" : "read", a, m68k_get_reg(NULL, M68K_REG_PPC));
+		stop_request = 1; m68k_end_timeslice(); return;
+	}
+}
+static int lowtrap = 0;	/* env LOWTRAP=1: the CPU can't use the chip memory below the program (ROM in fast memory) */
 static uint32_t rd(uint32_t a, int sz)
 {
 	if (a >= 0xDFF000 && a < 0xE00000) {
@@ -181,8 +245,11 @@ static uint32_t rd(uint32_t a, int sz)
 		uint16_t v = cread16(a & ~1u);
 		return (a & 1) ? v & 0xFF : v >> 8;
 	}
+	if (a >= 0xBFD000 && a < 0xBFE000 && !(a & 1)) return ciab_read(a);
 	if (a >= 0xBF0000 && a < 0xC00000) return (a & 0xFFF) == 0xD01 ? 0 : a == 0xBFE001 && lmb ? 0xBF : 0xFF;	/* CIA */
 	int ok; uint8_t *p = ptr(a, &ok);
+	if (nprot) check_protected(a, sz, 0);
+	if (lowtrap && a >= 0x100 && a < CHIP_LOAD) ok = 0;
 	if (!ok) { if (bad++ < 20) printf("bad read %08x pc=%08x\n", a, m68k_get_reg(NULL, M68K_REG_PPC)); return 0; }
 	if (sz == 1) return p[0];
 	if (sz == 2) return (p[0] << 8) | p[1];
@@ -197,9 +264,12 @@ static void wr(uint32_t a, uint32_t v, int sz)
 		else if (sz == 2) cwrite16(a, v);
 		return;
 	}
+	if (a >= 0xBFD000 && a < 0xBFE000 && !(a & 1)) { ciab_write(a, v); return; }
 	if (a >= 0xBF0000 && a < 0xC00000) return;
 	if (a == 0xF0FF60) return;		/* WinUAE debugger call */
 	int ok; uint8_t *p = ptr(a, &ok);
+	if (nprot) check_protected(a, sz, 1);
+	if (lowtrap && a >= 0x100 && a < CHIP_LOAD) ok = 0;
 	if (!ok) { if (bad++ < 20) printf("bad write %08x pc=%08x\n", a, m68k_get_reg(NULL, M68K_REG_PPC)); return; }
 	if (sz == 1) p[0] = v;
 	else if (sz == 2) { p[0] = v >> 8; p[1] = v; }
@@ -302,7 +372,7 @@ int illegal_handler(int opcode)
 		case 4: printf("resload_Abort\n"); stop_request = 1; m68k_end_timeslice(); break;
 		case 28: { /* LoadFileDecrunch */
 			int ok; uint8_t *p = ptr(a1, &ok);
-			long n = load_file(cstr(a0), p, 0x400000);
+			long n = load_file(cstr(a0), p, 0x400000); if (getenv("LOADLOG")) printf("frame %ld: load %s at %08x\n", frame, cstr(a0), a1);
 			m68k_set_reg(M68K_REG_D0, n); m68k_set_reg(M68K_REG_D1, 0); break; }
 		case 12: { /* SaveFile: D0 size, A0 name, A1 buffer */
 			uint32_t size = m68k_get_reg(NULL, M68K_REG_D0);
@@ -314,7 +384,11 @@ int illegal_handler(int opcode)
 			printf("frame %ld: saved %s (%u bytes)\n", frame, fn, size);
 			m68k_set_reg(M68K_REG_D0, -1);
 			break; }
-		case 32: case 64: case 68: break;	/* FlushCache, ProtectReadWrite, ProtectWrite */
+		case 32: break;		/* FlushCache */
+		case 64: case 68:	/* ProtectReadWrite, ProtectWrite: A0 address, D0 length */
+			prot[nprot].s = a0; prot[nprot].e = a0 + m68k_get_reg(NULL, M68K_REG_D0); prot[nprot].w = off == 68; 
+			printf("protected (%s): %08x-%08x\n", off == 68 ? "write" : "read/write", prot[nprot].s, prot[nprot].e); if (nprot < 7) nprot++;
+			break;
 		case 52: { /* Control: tags */
 			uint32_t t = a0;
 			for (;;) {
@@ -413,7 +487,7 @@ static void sprites_start(void)
 
 int main(int argc, char **argv)
 {
-	romdir = getenv("MARBLE_ROMDIR") ? getenv("MARBLE_ROMDIR") : "../../data";
+	romdir = getenv("MARBLE_ROMDIR") ? getenv("MARBLE_ROMDIR") : "../../assets/roms";
 	datadir = getenv("MARBLE_DATA") ? getenv("MARBLE_DATA") : "../../data";
 	const char *chipbin = "achip.bin", *fastbin = "afast.bin", *symfile = "amiga.sym";
 	static struct { long frame; const char *sym; int off, value; uint32_t addr; } pokes[256];
@@ -438,6 +512,8 @@ int main(int argc, char **argv)
 	if (getenv("WWATCH")) { wwatch_lo = strtoul(getenv("WWATCH"), 0, 16); wwatch_hi = wwatch_lo + (getenv("WWATCHN") ? strtoul(getenv("WWATCHN"), 0, 0) : 2); }
 	chip = calloc(CHIP_SIZE, 1);
 	fast = calloc(FAST_SIZE, 1);
+	lowtrap = getenv("LOWTRAP") != NULL;
+	if (lowtrap) memset(chip, 0xA5, CHIP_LOAD);
 	FILE *f = fopen(chipbin, "rb"); fread(chip + CHIP_LOAD, 1, CHIP_SIZE - CHIP_LOAD, f); fclose(f);
 	f = fopen(fastbin, "rb"); fread(fast, 1, FAST_SIZE, f); fclose(f);
 	uint32_t user = 0, s_flush = 0, s_drawn = 0, s_tiles = 0;
@@ -471,6 +547,7 @@ int main(int argc, char **argv)
 	for (int i = 0; i < 0x200; i += 4) { wr16(RESLOAD + i, 0x4AFC); wr16(RESLOAD + i + 2, 0x4E75); }
 	wr(0, FAST_BASE + FAST_SIZE - 0x10000, 4);
 	wr(4, user, 4);
+	if (getenv("AUDIO")) au_f = fopen(getenv("AUDIO"), "wb");
 	m68k_init();
 	m68k_set_cpu_type(M68K_CPU_TYPE_68020);
 	m68k_pulse_reset();
@@ -517,13 +594,17 @@ int main(int argc, char **argv)
 				int bytes = nblk * blk / 4;		/* lores: 2 pixels per color clock */
 				uint16_t con1 = custom[0x102 >> 1];
 				int delay1 = (con1 & 15) | (((con1 >> 10) & 3) << 4);
-				int delay2 = ((con1 >> 4) & 15) | (((con1 >> 12) & 3) << 4);
-				int pre = (0x30 - ddfstrt) * 2;		/* x = 0: h 0x71 */
+				int delay2 = ((con1 >> 4) & 15) | (((con1 >> 14) & 3) << 4);
+				/* the first pixels come out when they're fetched (h = 2*DDFSTRT+0x11)
+				 * AND h-1 = delay modulo the fetch width (16, 32, 64 pixels) */
+				int align = fm == 0 ? 16 : fm == 3 ? 64 : 32, h0 = ddfstrt * 2 + 0x11;
+				int start1 = h0 + (((delay1 + 1 - h0) % align) + align) % align - 0x71;	/* x = 0: h 0x71 */
+				int start2 = h0 + (((delay2 + 1 - h0) % align) + align) % align - 0x71;
 				int dpf = con0 & 0x400, pf2pri = custom[0x104 >> 1] & 0x40;
 				static const int pf2of_tab[8] = {0, 2, 4, 8, 16, 32, 64, 128};
 				int pf2of = pf2of_tab[(custom[0x106 >> 1] >> 10) & 7];
 				for (int x = 0; x < W_OUT; x++) {
-					int idx = 0, i1 = x + pre - delay1, i2 = x + pre - delay2;
+					int idx = 0, i1 = x - start1, i2 = x - start2;
 					for (int p = 0; p < np; p++) {
 						int i = (p & 1) ? i2 : i1;
 						if (i < 0 || i >= bytes * 8) continue;
@@ -560,6 +641,7 @@ int main(int argc, char **argv)
 					}
 				}
 			} else if (y >= 0 && y < H_OUT) memset(img[y], 0, sizeof img[y]);
+			ciab_line(); paula_line();
 			m68k_execute(cycles);
 			copper_run(line, 0xE2);
 		}
@@ -599,6 +681,7 @@ int main(int argc, char **argv)
 		if (sf) fclose(sf);
 		for (int k = 0; k < sz; k++) printf("%02x%s", rd(a + k, 1), (k & 31) == 31 ? "\n" : " ");
 	}
+	if (cb_irqs) printf("CIA-B interrupts %ld, audio pointers outside chip memory %ld\n", cb_irqs, au_bad);
 	if (nshots) printf("%ld pictures compared, %.2f%% different pixels\n", nshots, 100 * total_diff / nshots / (W_OUT * H_OUT));
 	printf("copper pc %08x waiting %d (%02x,%02x) done %d dmacon %04x\n", cop_pc, cop_waiting, cop_wv, cop_wh, cop_done, dmacon);
 	for (int i = 0; i < nwatch; i++) printf("%08x executed %ld times\n", watch_pc[i], watch_count[i]);
