@@ -211,6 +211,14 @@ _user:
 
 * WHDLoad options (see the slave)
 apply_settings:
+	* CUSTOM1 bit 0: cheat keys (always there outside RELEASE)
+	.ifdef	RELEASE
+	move.l	cheat_options,d0
+	btst	#0,d0
+	sne		cheat_keys_flag
+	.else
+	st.b	cheat_keys_flag
+	.endif
 	move.l	misc_options,d0
 	btst	#0,d0
 	sne		frameskip				| 25Hz rendering
@@ -1479,7 +1487,8 @@ handle_keyboard:
 	jne		0f
 	jbsr	game_over
 0:
-	.ifndef	RELEASE
+	tst.b	cheat_keys_flag
+	jeq		3f
 	cmp.b	#0x50,d0		| F1: race finished
 	jne		0f
 	jbsr	cheat_finish_race
@@ -1488,6 +1497,7 @@ handle_keyboard:
 	jne		0f
 	jbsr	cheat_add_time
 0:
+	.ifndef	RELEASE
 	cmp.b	#0x58,d0		| F9: crash/restart whdload
 	jne		0f
 	* crash game so we can restart (whdload)
@@ -1504,19 +1514,31 @@ handle_keyboard:
 	movem.l	(a7)+,D0/A0/A5
 	rts
 
-	.ifndef	RELEASE
-* next race, as if the marble had reached the goal
+* next race, as if the marbles had reached the goal. Only the players who
+* reached it play the next race (lb_259b4): the game changes RAM_GAME_STATE
+* itself when they all did (lb_251de)
 cheat_finish_race:
-	move.l	a0,-(a7)
+	movem.l	d0/a0,-(a7)
 	move.l	ram_base,a0
 	tst.w	(RAM_GAME_STATE,a0)
 	jne		0f
 	cmp.w	#5,(RAM_RACE,a0)
 	jeq		0f						| (last one)
 	st.b	cheat_used
-	move.w	#3,(RAM_GAME_STATE,a0)
+	lea		(RAM_PLAYER1,a0),a0
+	moveq	#2-1,d0
+1:
+	cmp.b	#1,(PLAYER_STATUS,a0)
+	jne		2f						| not in the race
+	clr.l	(PLAYER_SPEED,a0)
+	clr.l	(PLAYER_SPEED+4,a0)
+	move.b	#6,(PLAYER_ACTION,a0)
+	move.b	#3,(PLAYER_STATUS,a0)
+2:
+	lea		(RAM_PLAYER_SIZE,a0),a0
+	dbf		d0,1b
 0:
-	move.l	(a7)+,a0
+	movem.l	(a7)+,d0/a0
 	rts
 * 60 more seconds
 cheat_add_time:
@@ -1530,7 +1552,6 @@ cheat_add_time:
 0:
 	move.l	(a7)+,a0
 	rts
-	.endif
 
 game_over:
 	move.l	a0,-(a7)
@@ -1765,6 +1786,9 @@ _tag:
 	.long	WHDLTAG_MONITOR_GET
 monitor:
 	.long	0
+	.long	WHDLTAG_CUSTOM1_GET
+cheat_options:
+	.long	0
 	.long	WHDLTAG_CUSTOM2_GET
 misc_options:
 	.long	0
@@ -1835,6 +1859,8 @@ swap_mice_flag:
 forced_difficulty:
 	.byte	-1
 cheat_used:
+	.byte	0
+cheat_keys_flag:
 	.byte	0
 pause_flag:
 	.byte	0

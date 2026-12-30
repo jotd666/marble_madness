@@ -67,6 +67,7 @@ _expmem
     dc.w    $0         ; kickcrc
     dc.w    _config-_base
 _config
+	dc.b	"C1:X:cheat keys:0;"
 	dc.b	"C2:X:25 Hz rendering:0;"
 	dc.b	"C2:X:50 Hz game logic (slower):1;"
 	dc.b	"C2:X:swap mouse ports:2;"

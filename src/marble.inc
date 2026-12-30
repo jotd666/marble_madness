@@ -56,6 +56,9 @@ RAM_RACE = 0x0394				| .w 0-5: practice, beginner, intermediate, aerial, silly, 
 RAM_NB_PLAYERS = 0x0396			| .w
 RAM_PLAYER1 = 0x0018			| player structures (0xE2 bytes)
 RAM_PLAYER_SIZE = 0xE2
+PLAYER_SPEED = 0x0000			| .l x, .l y
+PLAYER_STATUS = 0x0018			| .b 0: not playing, 1: in the race, 2: out of time, 3: goal reached
+PLAYER_ACTION = 0x001A			| .b 0: rolling ... 6: reaching the goal
 PLAYER_TIME = 0x006A			| .w seconds left
 ROM_START_RACE = 0x1F1C8		| .b first race of a game (0 in the original)
 * palette contexts
