@@ -112,12 +112,24 @@ NTSC_LINES = 238
 * hole of the ROM (0x30000-0x7FFFF)
 SHADOW_SIZE = 0x8000
 CHIP_ONLY_SHADOW = 0x30000
+* chip only: big buffers in the hole too, there isn't enough memory after the
+* ROM (0x88000-0x1E0000). The end of the hole is the temporary stack of the
+* slave (see MarbleHD.s)
+	.ifne	OPT_CHIP_ONLY
+module_buffer = CHIP_ONLY_SHADOW+SHADOW_SIZE
+tile_cache_index = (module_buffer+BIGGEST_MUSIC_SIZE+15)&0x7FFFFFF0	| 64K
+CHIP_ONLY_HOLE_END = 0x7F000
+	.if		tile_cache_index+0x10000>CHIP_ONLY_HOLE_END
+	.error	"BIGGEST_MUSIC_SIZE: too big for the hole of the ROM"
+	.endif
+	.endif
 
 * coin pulse length (frames)
 COIN_FRAMES = 6
 
-* mice: biggest movement given to the game per frame (it limits it to 0x60)
-MAX_BALL_SPEED = 0x50
+* mice: biggest movement of each trackball counter per frame: the most that the
+* game takes as is
+MAX_BALL_SPEED = 0x60
 
 	.macro	COLOR0_FLASH	v
 	move.w	#(BORDERBLANK<<5),_custom+bplcon3
@@ -243,9 +255,9 @@ difficulty_levels:
 	.byte	-1,0,1,2,3,4			| very easy ... very hard
 	.align	2
 
-* mouse movements => trackball: *16
+* mouse movements => trackball: *16 (100%: 1 mouse count = 1 trackball count)
 mouse_speeds:
-	.word	16,8,24,32,48			| 100%, 50%, 150%, 200%, 300%
+	.word	48,40,56,64,80			| 300%, 250%, 350%, 400%, 500%
 
 *****************************************************************
 * memory
@@ -1410,7 +1422,7 @@ count_coin:
 	rts
 
 * < D0.W: mouse counters (y, x)
-* < A0: previous counters, A1: ball position (x.w, y.w: 4 fraction bits),
+* < A0: previous counters, A1: ball position (x+y, x-y: 4 fraction bits),
 *   A2: trackball registers. All updated for the next player
 * trashes: D0-D4
 read_mouse:
@@ -1426,25 +1438,27 @@ read_mouse:
 	move.w	mouse_speed,d3
 	muls	d3,d2
 	muls	d3,d0
-	* the counters move by x+y and x-y: limit
-	move.w	#MAX_BALL_SPEED*16/2,d3
-	jbsr	limit_speed
-	exg		d0,d2
-	jbsr	limit_speed
-	exg		d0,d2
-	sub.w	d2,(a1)					| x: from right to left
-	move.w	(a1)+,d2
-	add.w	d0,(a1)					| y
-	move.w	(a1)+,d0
-	asr.w	#4,d2
-	asr.w	#4,d0
+	* the counters move by x+y and x-y (x: from right to left). The limit is
+	* for each counter, as on the arcade: with a limit for x & y, horizontal and
+	* vertical movements would only have half of the maximum speed
+	move.w	#MAX_BALL_SPEED*16,d3
+	neg.w	d2						| x
 	move.w	d2,d1
-	add.w	d0,d1
-	and.w	#0xFF,d1
-	move.w	d1,(a2)+
-	sub.w	d0,d2
-	and.w	#0xFF,d2
-	move.w	d2,(a2)+
+	sub.w	d0,d1					| x-y
+	add.w	d2,d0					| x+y
+	jbsr	limit_speed
+	add.w	d0,(a1)
+	move.w	(a1)+,d0
+	asr.w	#4,d0
+	and.w	#0xFF,d0
+	move.w	d0,(a2)+
+	move.w	d1,d0
+	jbsr	limit_speed
+	add.w	d0,(a1)
+	move.w	(a1)+,d0
+	asr.w	#4,d0
+	and.w	#0xFF,d0
+	move.w	d0,(a2)+
 	rts
 * D0.W: between -D3 and D3
 limit_speed:
@@ -1481,6 +1495,10 @@ handle_keyboard:
 	jne		2f
 	jra		quit_to_os
 2:
+	cmp.b	#0x45,d0		| ESC
+	jne		0f
+	jbsr	game_over
+0:
 	.ifndef	RELEASE
 	cmp.b	#0x50,d0		| F1: race finished
 	jne		0f
@@ -1534,6 +1552,17 @@ cheat_add_time:
 	rts
 	.endif
 
+game_over:
+	move.l	a0,-(a7)
+	move.l	ram_base,a0
+	tst.w	(RAM_GAME_STATE,a0)
+	jne		0f
+	clr.w	(RAM_PLAYER1+PLAYER_TIME,a0)
+	clr.w	(RAM_PLAYER1+RAM_PLAYER_SIZE+PLAYER_TIME,a0)
+0:
+	move.l	(a7)+,a0
+	rts
+	
 * keyboard interrupt
 quit_to_os:
 	.ifne	OPT_CD_MUSIC
@@ -1824,11 +1853,11 @@ saved_eeprom_checksum:
 	.long	0
 * mice
 mouse_speed:
-	.word	16
+	.word	48
 mouse_counters:
 	.word	0,0
 ball_position:
-	.word	0,0,0,0			| x, y of the 2 players
+	.word	0,0,0,0			| x+y, x-y of the 2 players
 previous_buttons:
 	.word	0
 main_loop_count:
@@ -1921,6 +1950,8 @@ shadow_buffer:
 	.skip	SHADOW_SIZE+0x10000
 	.endif
 	
+	.ifeq	OPT_CHIP_ONLY				| (else in the hole of the ROM)
 	BSS_CHIP_SECTION
 module_buffer:
 	.skip	BIGGEST_MUSIC_SIZE
+	.endif

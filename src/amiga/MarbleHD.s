@@ -30,6 +30,9 @@ FASTMEMSIZE = 0
 CHIPMEMSIZE = $1E0000
 ; program loaded (all hunks) after the ROM
 EXE_LOAD_ADDRESS = ROM_SIZE
+; temporary stack: end of the hole of the arcade ROM ($30000-$7FFFF, see
+; CHIP_ONLY_HOLE_END in amiga.68k)
+TEMP_STACK = $80000
 	ELSE
 CHIPMEMSIZE = $200000
 	IFD	DEV_MODE
@@ -68,7 +71,7 @@ _config
 	dc.b	"C2:X:50 Hz game logic (slower):1;"
 	dc.b	"C2:X:swap mouse ports:2;"
 	dc.b	"C3:L:start race:practice,beginner,intermediate,aerial,silly,ultimate;"
-	dc.b	"C4:L:mouse speed:100%,50%,150%,200%,300%;"
+	dc.b	"C4:L:mouse speed:300%,250%,350%,400%,500%;"
 	dc.b	"C5:L:time (difficulty):operator setting,very easy,easy,normal,hard,very hard;"
 	dc.b	0
 
@@ -115,20 +118,18 @@ start:
 	jsr	(resload_SetCPU,a2)
 
 	IFD	CHIP_ONLY
-	move.l	#EXE_LOAD_ADDRESS,d0
+	; temporary stack, until the game uses its own
+	lea	TEMP_STACK,a7
+	lea	EXE_LOAD_ADDRESS,a1
 	ELSE
 	move.l	_expmem(pc),d0
-	ENDC
-	lea	progstart(pc),a0
-	move.l	d0,(a0)
-
 	; temporary stack, until the game uses its own
 	move.l	d0,a7
 	add.l	#$1000,a7
 
 	; program right after this temporary stack
-	move.l	progstart(pc),a1
-	add.l	#$1000,a1
+	move.l	a7,a1
+	ENDC
 	lea	progstart(pc),a0
 	move.l	a1,(a0)
 	lea	exe(pc),a0

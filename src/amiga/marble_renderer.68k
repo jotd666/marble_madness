@@ -2816,8 +2816,10 @@ spread_table:
 	.skip	256*4
 spread5_table:
 	.skip	32*2
+	.ifeq	OPT_CHIP_ONLY				| (else in the hole of the ROM)
 tile_cache_index:
 	.skip	0x8000*2
+	.endif
 tile_cache:
 	.skip	TILE_CACHE_SIZE*TILE_SIZEOF
 bob_hash:

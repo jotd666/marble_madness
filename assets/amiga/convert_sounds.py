@@ -41,7 +41,7 @@ def convert(low_memory=False):
     outfile = out_dir/"sounds.68k"
     sndfile = out_dir/"sound_entries.68k"
 
-    hq_sample_rate = 5000 if low_memory else 11025  #{"aga":18004,"ecs":12000,"ocs":11025}[mode]
+    hq_sample_rate = 8000 if low_memory else 13000  #{"aga":18004,"ecs":12000,"ocs":11025}[mode]
     lq_sample_rate = hq_sample_rate//2 # if aga_mode else 8000
 
 

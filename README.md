@@ -26,6 +26,7 @@ layer for video, mice and sound.
   bit 2: swap mouse ports
 - CUSTOM3: start race (0: practice... 5: ultimate)
 - CUSTOM4: mouse speed (0: 100%, 1: 50%, 2: 150%, 3: 200%, 4: 300%)
+- NTSC: to get 60 fps
 
 ## Build
 
@@ -41,9 +42,6 @@ exact colours in 5 screens out of 7, small differences in the beginner &
 intermediate races. 128: all exact. 32: visible differences.
 
 ## To do
-
-- sound effects & music. The hooks: `play_sound` in `src/amiga/amiga.68k`
-  (receives the arcade sound commands), `music_commands` for the CD tracks
 
 See `technical.md` for the details.
 
