@@ -218,9 +218,9 @@ apply_settings:
 	seq		extra_game_interrupt	| (50Hz game logic: no extra interrupt)
 	btst	#2,d0
 	sne		swap_mice_flag
-	* mouse speed (0-4)
+	* mouse speed (0-3)
 	move.l	mouse_speed_option,d0
-	cmp.l	#5,d0
+	cmp.l	#4,d0
 	jcs		1f
 	moveq	#0,d0
 1:
@@ -257,7 +257,7 @@ difficulty_levels:
 
 * mouse movements => trackball: *16 (100%: 1 mouse count = 1 trackball count)
 mouse_speeds:
-	.word	48,40,56,64,80			| 300%, 250%, 350%, 400%, 500%
+	.word	64,32,48,80				| 400%, 200%, 300%, 500%
 
 *****************************************************************
 * memory
@@ -1853,7 +1853,7 @@ saved_eeprom_checksum:
 	.long	0
 * mice
 mouse_speed:
-	.word	48
+	.word	64
 mouse_counters:
 	.word	0,0
 ball_position:

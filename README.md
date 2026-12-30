@@ -17,7 +17,7 @@ layer for video, mice and sound.
 - left button: insert coin, right button: start (which mouse: 1 or 2
   players), when no race is played & on the "continue" screen
 - high score initials: roll the mouse, both buttons select
-- keyboard: 5/6: coins, 1/2: start, P: pause, F10: quit
+- keyboard: 5/6: coins, 1/2: start, P: pause, ESC: game over, F10 (whdload quitkey): quit
 
 
 ## Options
@@ -25,9 +25,11 @@ layer for video, mice and sound.
 - CUSTOM2: bit 0: 25 Hz rendering, bit 1: 50 Hz game logic (default: 60 Hz),
   bit 2: swap mouse ports
 - CUSTOM3: start race (0: practice... 5: ultimate)
-- CUSTOM4: mouse speed (0: 100%, 1: 50%, 2: 150%, 3: 200%, 4: 300%)
+- CUSTOM4: mouse speed (0: 400%, 1: 200%, 2: 300%, 3: 500%)
+- CUSTOM5: time given for each race, the arcade "Game Difficulty" setting
+  (0: operator setting, normal by default, 1: very easy, 2: easy, 3: normal,
+  4: hard, 5: very hard)
 - NTSC: to get 60 fps
-
 ## Build
 
     cd src

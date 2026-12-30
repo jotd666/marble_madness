@@ -71,7 +71,7 @@ _config
 	dc.b	"C2:X:50 Hz game logic (slower):1;"
 	dc.b	"C2:X:swap mouse ports:2;"
 	dc.b	"C3:L:start race:practice,beginner,intermediate,aerial,silly,ultimate;"
-	dc.b	"C4:L:mouse speed:300%,250%,350%,400%,500%;"
+	dc.b	"C4:L:mouse speed:400%,200%,300%,500%;"
 	dc.b	"C5:L:time (difficulty):operator setting,very easy,easy,normal,hard,very hard;"
 	dc.b	0
 
